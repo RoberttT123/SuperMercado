@@ -17,7 +17,7 @@
         </div>
         
         <h1 class="text-2xl font-black text-[#2A1A0A] uppercase tracking-wide">
-          Almacen <span class="text-[#FF6B2B]">Gloria</span>
+          Almacen <span class="text-[#FF6B2B]">Cori</span>
         </h1>
         <p class="text-sm text-gray-500 italic mt-1">Precio, calidad y confianza.</p>
       </div>

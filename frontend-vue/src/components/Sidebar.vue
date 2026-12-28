@@ -9,7 +9,7 @@
     <button
       v-if="!sidebarAbierto"
       @click="sidebarAbierto = true"
-      class="fixed top-4 left-4 z-50 w-10 h-10 bg-[#FF6B2B] text-white rounded-xl shadow-lg flex items-center justify-center font-black text-sm hover:bg-[#E85510] transition-colors"
+      class="fixed top-4 left-4 z-50 w-10 h-10 bg-brand text-white rounded-xl shadow-lg flex items-center justify-center font-black text-sm hover:bg-brand-dark transition-colors"
     >
       ☰
     </button>
@@ -25,47 +25,50 @@
     <aside
       :class="[
         sidebarAbierto ? 'translate-x-0' : '-translate-x-full',
-        'fixed top-0 left-0 h-screen w-[280px] z-50 bg-gradient-to-b from-[#FFF9F6] to-[#FFE4D6] border-r-2 border-[#FFD0B8] flex flex-col justify-between shadow-2xl transition-transform duration-300'
+        'fixed top-0 left-0 h-screen w-[280px] z-50 bg-gradient-to-b from-side-from to-side-to border-r-2 border-side-line flex flex-col justify-between shadow-2xl transition-transform duration-300'
       ]"
     >
       <div>
         <!-- Header -->
-        <div class="bg-gradient-to-br from-[#FF6B2B] to-[#E85510] pt-4 pb-6 px-5 text-center rounded-b-[28px] relative">
+        <div class="bg-gradient-to-br from-side-head-from to-side-head-to shadow-[0_2px_0_0_var(--color-side-edge)] pt-4 pb-6 px-5 text-center rounded-b-[28px] relative">
           <button
             @click="sidebarAbierto = false"
             class="absolute top-3 right-3 w-8 h-8 bg-white/20 text-white rounded-lg flex items-center justify-center hover:bg-white/30 transition-colors font-black"
           >✕</button>
 
-          <img src="@/assets/logo.png" alt="Logo"
-            class="w-20 h-20 object-cover rounded-full mx-auto block mb-3 bg-white border-4 border-white/30"
-            @error="handleImageError" v-if="hasLogo"
-          />
-          <div v-else class="w-20 h-20 rounded-full mx-auto mb-3 bg-white flex items-center justify-center text-3xl">🛒</div>
-
-          <h1 class="text-white font-black text-base tracking-wide uppercase">Almacen Cori</h1>
-          <p class="text-white/70 text-xs italic mt-1">Precio, calidad y confianza.</p>
+          <template v-if="ui.logoRedondo">
+            <img :src="ui.logo" alt="Logo"
+              class="w-20 h-20 object-cover rounded-full mx-auto block mb-3 bg-white border-4 border-white/30"
+              @error="handleImageError" v-if="hasLogo"
+            />
+            <div v-else class="w-20 h-20 rounded-full mx-auto mb-3 bg-white flex items-center justify-center text-3xl">{{ ui.icono }}</div>
+            <h1 class="text-side-head-text font-black text-base tracking-wide uppercase">{{ ui.nombre }}</h1>
+          </template>
+          <img v-else :src="ui.logo" :alt="ui.nombre" class="h-16 w-auto max-w-full object-contain mx-auto block mb-2" />
+          <p class="text-side-head-sub text-xs italic mt-1">{{ ui.slogan }}</p>
         </div>
 
         <!-- Info vendedor -->
-        <div class="mx-4 mt-5 bg-white rounded-2xl p-4 border border-[#FFE0CC] shadow-sm">
+        <div class="mx-4 mt-5 bg-side-solid rounded-2xl p-4 border border-side-vline shadow-sm">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-[#FFF3EE] rounded-full flex items-center justify-center text-xl border border-[#FFE0CC]">
+            <div class="w-10 h-10 bg-brand-tint rounded-full flex items-center justify-center text-xl border border-side-vline">
               👤
             </div>
             <div>
-              <div class="font-black text-[#2A1A0A] text-sm">{{ authStore.user?.username }}</div>
-              <div class="text-xs text-[#FF6B2B] font-bold uppercase tracking-wide">Vendedor</div>
+              <div class="font-black text-side-card-text text-sm">{{ authStore.user?.username }}</div>
+              <div class="text-xs text-side-hi font-bold uppercase tracking-wide">Vendedor</div>
             </div>
           </div>
         </div>
 
         <!-- Menú vendedor -->
         <div class="mt-6 px-4">
-          <div class="text-[10px] font-extrabold tracking-widest uppercase text-[#A09088] mb-3 px-1">
+          <div class="text-[10px] font-extrabold tracking-widest uppercase text-side-title mb-3 px-1">
             Mis opciones
           </div>
           <nav class="flex flex-col gap-2">
             <router-link
+              v-if="negocio.puede('pedidos')"
               to="/pedidos"
               @click="sidebarAbierto = false"
               class="nav-link-vendedor"
@@ -79,6 +82,7 @@
             </router-link>
 
             <router-link
+              v-if="negocio.puede('clientes')"
               to="/clientes"
               @click="sidebarAbierto = false"
               class="nav-link-vendedor"
@@ -102,8 +106,8 @@
         >
           🚪 Cerrar Sesión
         </button>
-        <div class="text-center text-[10px] text-[#9A857A] mt-3">
-          Almacen Cori &bull; Beni
+        <div class="text-center text-[10px] text-side-faint mt-3">
+          {{ ui.nombre }} &bull; {{ ui.ciudad }}
         </div>
       </div>
     </aside>
@@ -117,12 +121,12 @@
     v-else
     :class="[
       isCollapsed ? 'w-[80px]' : 'w-[260px]',
-      'h-screen bg-gradient-to-b from-[#FFF9F6] to-[#FFE4D6] border-r-2 border-[#FFD0B8] flex flex-col justify-between shadow-[3px_0_20px_rgba(255,107,43,0.05)] overflow-y-auto overflow-x-hidden transition-all duration-300'
+      'barra-lateral h-screen bg-gradient-to-b from-side-from to-side-to border-r-2 border-side-line flex flex-col justify-between overflow-y-auto overflow-x-hidden transition-all duration-300'
     ]"
   >
     <div>
       <!-- Logo -->
-      <div class="bg-gradient-to-br from-[#FF6B2B] to-[#E85510] pt-2 pb-4 px-4 text-center rounded-b-[24px]">
+      <div class="bg-gradient-to-br from-side-head-from to-side-head-to shadow-[0_2px_0_0_var(--color-side-edge)] pt-2 pb-4 px-4 text-center rounded-b-[24px]">
         <div :class="['flex mb-2', isCollapsed ? 'justify-center' : 'justify-end']">
           <button
             @click="isCollapsed = !isCollapsed"
@@ -132,19 +136,27 @@
           </button>
         </div>
 
-        <img src="@/assets/logo.png" alt="Logo"
-          class="w-[180px] h-[180px] object-cover rounded-full mx-auto block mb-2 bg-white"
-          @error="handleImageError" v-if="hasLogo"
-        />
-        <div v-else class="w-[100px] h-[100px] rounded-full mx-auto mb-2 bg-white flex items-center justify-center text-2xl">🛒</div>
+        <!-- Menú colapsado: solo el icono del negocio -->
+        <img v-if="isCollapsed" :src="ui.favicon" alt="Logo" class="w-12 h-12 object-cover rounded-xl mx-auto block mb-2 bg-white" />
 
-        <h1 v-if="!isCollapsed" class="text-white font-black text-sm tracking-[0.1em] mt-2 uppercase">Almacen Cori</h1>
-        <p v-if="!isCollapsed" class="text-[#FFE4D4] text-[10px] italic mt-1">Precio, calidad y confianza.</p>
+        <!-- Menú abierto: el logo del negocio -->
+        <template v-else>
+          <template v-if="ui.logoRedondo">
+            <img :src="ui.logo" alt="Logo"
+              class="w-[180px] h-[180px] object-cover rounded-full mx-auto block mb-2 bg-white"
+              @error="handleImageError" v-if="hasLogo"
+            />
+            <div v-else class="w-[100px] h-[100px] rounded-full mx-auto mb-2 bg-white flex items-center justify-center text-2xl">{{ ui.icono }}</div>
+            <h1 class="text-side-head-text font-black text-sm tracking-[0.1em] mt-2 uppercase">{{ ui.nombre }}</h1>
+          </template>
+          <img v-else :src="ui.logo" :alt="ui.nombre" class="w-full max-w-[210px] h-auto object-contain mx-auto block mb-1" />
+          <p class="text-side-head-sub text-[10px] italic mt-1">{{ ui.slogan }}</p>
+        </template>
       </div>
 
       <!-- Rol actual (solo cajero, para que sepa que su vista está limitada) -->
       <div v-if="esCajero && !isCollapsed" class="mx-3 mt-3 text-center">
-        <span class="inline-block bg-white/70 border border-[#FFD0B8] text-[#E85510] text-[10px] font-bold uppercase tracking-wide px-3 py-1 rounded-full">
+        <span class="inline-block bg-side-pill-bg border border-side-line text-side-pill text-[10px] font-bold uppercase tracking-wide px-3 py-1 rounded-full">
           Cajero — {{ authStore.user?.username }}
         </span>
       </div>
@@ -152,17 +164,17 @@
       <!-- Estado caja -->
       <div v-if="!isCollapsed">
         <div v-if="cajaStore.cajaAbierta"
-          class="bg-white/60 border border-[#A5D6A7] border-l-[4px] border-l-[#4CAF50] rounded-xl py-2 px-3 mx-3 mt-4">
-          <div class="text-[9px] uppercase tracking-wider text-gray-500 mb-1 flex items-center">
-            <span class="w-2 h-2 rounded-full bg-[#4CAF50] mr-2"></span> Caja abierta
+          class="bg-side-card border border-side-ok-line border-l-[4px] border-l-side-ok rounded-xl py-2 px-3 mx-3 mt-4">
+          <div class="text-[9px] uppercase tracking-wider text-side-card-title mb-1 flex items-center">
+            <span class="w-2 h-2 rounded-full bg-side-ok mr-2"></span> Caja abierta
           </div>
-          <div class="text-xs font-bold text-gray-800">Bs. {{ cajaStore.montoInicial.toFixed(2) }}</div>
-          <div class="text-[10px] text-gray-600">Cajero: {{ cajaStore.cajero }}</div>
+          <div class="text-xs font-bold text-side-card-text">Bs. {{ cajaStore.montoInicial.toFixed(2) }}</div>
+          <div class="text-[10px] text-side-card-sub">Cajero: {{ cajaStore.cajero }}</div>
         </div>
         <div v-else
-          class="bg-[#FFF3EE]/80 border border-[#FFCCB3] border-l-[4px] border-l-[#FF6B2B] rounded-xl py-2 px-3 mx-3 mt-4">
-          <div class="text-[9px] uppercase tracking-wider text-gray-500 mb-1">Caja cerrada</div>
-          <div class="text-xs font-bold text-gray-800">Abre para vender</div>
+          class="bg-side-warn-bg border border-side-warn-line border-l-[4px] border-l-side-warn rounded-xl py-2 px-3 mx-3 mt-4">
+          <div class="text-[9px] uppercase tracking-wider text-side-card-title mb-1">Caja cerrada</div>
+          <div class="text-xs font-bold text-side-card-text">Abre para vender</div>
         </div>
       </div>
       <div v-else class="flex justify-center mt-4">
@@ -171,36 +183,22 @@
         </span>
       </div>
 
-      <!-- Menú -->
+      <!-- Menú: solo lo que este rol puede usar en este negocio -->
       <div class="mt-5">
         <div v-if="!isCollapsed"
-          class="text-[10px] font-extrabold tracking-[0.14em] uppercase text-[#A09088] px-5 mb-2">
+          class="text-[10px] font-extrabold tracking-[0.14em] uppercase text-side-title px-5 mb-2">
           Menú
         </div>
         <nav class="flex flex-col gap-1 px-2">
-          <router-link v-if="esAdmin || esCajero" to="/" class="nav-link" active-class="nav-active" title="Dashboard">
-            🏠 <span v-if="!isCollapsed">Dashboard</span>
-          </router-link>
-          <router-link v-if="esAdmin || esCajero" to="/caja" class="nav-link" active-class="nav-active" title="Caja">
-            💵 <span v-if="!isCollapsed">Control de Caja</span>
-          </router-link>
-          <router-link v-if="esAdmin || esCajero" to="/inventario" class="nav-link" active-class="nav-active" title="Inventario">
-            📦 <span v-if="!isCollapsed">Inventario</span>
-          </router-link>
-          <router-link v-if="esAdmin || esCajero" to="/pos" class="nav-link" active-class="nav-active" title="POS">
-            🛒 <span v-if="!isCollapsed">Punto de Venta</span>
-          </router-link>
-          <router-link v-if="esAdmin || esCajero" to="/clientes" class="nav-link" active-class="nav-active" title="Clientes">
-            👥 <span v-if="!isCollapsed">Clientes</span>
-          </router-link>
-          <router-link v-if="esAdmin || esCajero" to="/reportes" class="nav-link" active-class="nav-active" title="Reportes">
-            📊 <span v-if="!isCollapsed">Reportes</span>
-          </router-link>
-          <router-link v-if="esAdmin || esCajero" to="/proveedores" class="nav-link" active-class="nav-active" title="Proveedores">
-            🏭 <span v-if="!isCollapsed">Proveedores</span>
-          </router-link>
-          <router-link v-if="esAdmin" to="/historial" class="nav-link" active-class="nav-active" title="Historial de movimientos">
-            🕑 <span v-if="!isCollapsed">Historial</span>
+          <router-link
+            v-for="item in menu"
+            :key="item.pantalla"
+            :to="item.ruta"
+            class="nav-link"
+            active-class="nav-active"
+            :title="item.titulo || item.texto"
+          >
+            {{ item.icono }} <span v-if="!isCollapsed">{{ item.texto }}</span>
           </router-link>
         </nav>
       </div>
@@ -209,15 +207,15 @@
     <!-- Footer -->
     <div class="pb-4">
       <div v-if="!isCollapsed"
-        class="bg-white/60 border border-[#FFD0B8] rounded-xl py-2 px-3 mx-3 mb-2">
-        <div class="text-[9px] uppercase text-[#9A857A]">Ventas hoy</div>
-        <div class="text-sm font-extrabold text-[#E85510]">Bs. {{ cajaStore.ventasTotalesHoy.toFixed(2) }}</div>
+        class="bg-side-card border border-side-line rounded-xl py-2 px-3 mx-3 mb-2">
+        <div class="text-[9px] uppercase text-side-faint">Ventas hoy</div>
+        <div class="text-sm font-extrabold text-side-pill">Bs. {{ cajaStore.ventasTotalesHoy.toFixed(2) }}</div>
       </div>
       <div v-else class="text-center text-xl pb-2">📈</div>
 
       <button
         @click="handleLogout"
-        class="flex items-center gap-2 mx-3 px-3 py-2 rounded-xl text-[11px] font-bold text-red-500 hover:bg-red-50 transition-colors w-[calc(100%-24px)]"
+        class="flex items-center gap-2 mx-3 px-3 py-2 rounded-xl text-[11px] font-bold text-red-500 hover:bg-red-500/10 transition-colors w-[calc(100%-24px)]"
         :class="isCollapsed ? 'justify-center' : ''"
         title="Cerrar Sesión"
       >
@@ -225,8 +223,8 @@
         <span v-if="!isCollapsed">Cerrar Sesión</span>
       </button>
 
-      <div v-if="!isCollapsed" class="text-center text-[9px] text-[#9A857A] px-4">
-        Almacen Cori &bull; Beni
+      <div v-if="!isCollapsed" class="text-center text-[9px] text-side-faint px-4">
+        {{ ui.nombre }} &bull; {{ ui.ciudad }}
       </div>
     </div>
   </aside>
@@ -238,10 +236,15 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useCajaStore } from '@/stores/cajaStore'
+import { useNegocioStore } from '@/stores/negocioStore'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const cajaStore = useCajaStore()
+const negocio = useNegocioStore()
+
+// Nombre, logo y eslogan del negocio con el que se inició sesión
+const ui = computed(() => negocio.ui)
 
 const isCollapsed = ref(false)
 const sidebarAbierto = ref(false)
@@ -249,12 +252,26 @@ const hasLogo = ref(true)
 const handleImageError = () => { hasLogo.value = false }
 
 const rol = computed(() => authStore.user?.role)
-const esAdmin = computed(() => rol.value === 'admin')
 const esCajero = computed(() => rol.value === 'cajero')
 const esVendedor = computed(() => rol.value === 'vendedor')
 
+// Todas las pantallas posibles; cada negocio muestra solo las que su rol puede usar
+// (eso se define en el backend: backend-pdf/app/negocios.py)
+const MENU = [
+  { pantalla: 'dashboard', ruta: '/', icono: '🏠', texto: 'Dashboard' },
+  { pantalla: 'caja', ruta: '/caja', icono: '💵', texto: 'Control de Caja', titulo: 'Caja' },
+  { pantalla: 'inventario', ruta: '/inventario', icono: '📦', texto: 'Inventario' },
+  { pantalla: 'promociones', ruta: '/promociones', icono: '🎁', texto: 'Promociones' },
+  { pantalla: 'pos', ruta: '/pos', icono: '🛒', texto: 'Punto de Venta', titulo: 'POS' },
+  { pantalla: 'clientes', ruta: '/clientes', icono: '👥', texto: 'Clientes' },
+  { pantalla: 'reportes', ruta: '/reportes', icono: '📊', texto: 'Reportes' },
+  { pantalla: 'proveedores', ruta: '/proveedores', icono: '🏭', texto: 'Proveedores' },
+  { pantalla: 'historial', ruta: '/historial', icono: '🕑', texto: 'Historial', titulo: 'Historial de movimientos' },
+]
+const menu = computed(() => MENU.filter((item) => negocio.puede(item.pantalla)))
+
 onMounted(async () => {
-  if (esAdmin.value || esCajero.value) {
+  if (!esVendedor.value) {
     await cajaStore.cargarEstado()
   }
 })
@@ -267,25 +284,28 @@ const handleLogout = () => {
 
 <style scoped>
 /* Admin / Cajero */
+.barra-lateral {
+  box-shadow: var(--side-shadow);
+}
 .nav-link {
   display: flex;
   align-items: center;
   gap: 10px;
   border-radius: 10px;
   padding: 0.65rem 0.85rem;
-  color: #5C4A40;
+  color: var(--color-side-text);
   font-size: 0.85rem;
   font-weight: 500;
   text-decoration: none;
   transition: all 0.2s ease;
 }
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.7);
-  color: #FF6B2B;
+  background: var(--color-side-hover);
+  color: var(--color-side-hi);
 }
 .nav-active {
-  background: #FFFFFF !important;
-  color: #E85510 !important;
+  background: var(--color-side-active) !important;
+  color: var(--color-side-active-text) !important;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05) !important;
   font-weight: 700 !important;
 }
@@ -297,21 +317,21 @@ const handleLogout = () => {
   gap: 14px;
   border-radius: 16px;
   padding: 1rem 1.2rem;
-  color: #5C4A40;
+  color: var(--color-side-text);
   text-decoration: none;
   transition: all 0.2s ease;
-  background: white;
-  border: 1px solid #FFE0CC;
+  background: var(--color-side-solid);
+  border: 1px solid var(--color-side-vline);
   box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 .nav-link-vendedor:hover {
-  background: #FFF3EE;
-  border-color: #FF6B2B;
+  background: var(--color-side-vhover);
+  border-color: var(--color-side-hi);
 }
 .nav-active-vendedor {
-  background: #FFF3EE !important;
-  border-color: #FF6B2B !important;
-  color: #E85510 !important;
-  box-shadow: 0 2px 8px rgba(255,107,43,0.15) !important;
+  background: var(--color-side-vhover) !important;
+  border-color: var(--color-side-hi) !important;
+  color: var(--color-side-vactive) !important;
+  box-shadow: var(--side-vactive-shadow) !important;
 }
 </style>

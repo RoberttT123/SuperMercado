@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import authService from '@/services/authService';
 import router from '@/router';  // ← importa el router
+import { useNegocioStore } from '@/stores/negocioStore';
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -16,14 +17,17 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    async login(username, password) {
+    async login(username, password, negocio) {
       try {
-        const data = await authService.login(username, password);
+        const data = await authService.login(username, password, negocio);
         this.token = data.access_token;
         this.user = {
           username: data.username,
-          role: data.role
+          role: data.role,
+          negocio: data.negocio?.id || negocio
         };
+        // Colores, nombre y pantallas del negocio al que se entró
+        useNegocioStore().guardarSesion(data.negocio);
         return { success: true };
       } catch (error) {
         return { success: false, message: error };
@@ -33,6 +37,7 @@ export const useAuthStore = defineStore('auth', {
     logout() {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      useNegocioStore().limpiarSesion();   // se recuerda el último negocio, no sus permisos
       this.token = null;
       this.user = null;
       // ✅ Usa el router directamente

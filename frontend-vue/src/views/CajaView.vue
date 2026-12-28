@@ -1,7 +1,7 @@
 <template>
   <div class="p-8 pl-10 max-w-full">
-    <div class="mb-6 border-b border-[#FFE0CC] pb-4">
-      <h1 class="text-3xl font-black text-[#FF6B2B] mb-1">💵 Control de Caja</h1>
+    <div class="mb-6 border-b border-brand-soft pb-4">
+      <h1 class="text-3xl font-black text-brand mb-1">💵 Control de Caja</h1>
       <p class="text-gray-500 text-sm">Gestión de aperturas, cierres y arqueo de efectivo.</p>
     </div>
 
@@ -25,24 +25,24 @@
     <!-- Tabs -->
     <div class="flex border-b border-gray-200 mb-6">
       <button @click="activeTab = 'abrir'"
-        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'abrir' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'abrir' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         🟢 Abrir Caja
       </button>
       <button @click="activeTab = 'cerrar'"
-        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'cerrar' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'cerrar' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         🔴 Cerrar Caja
       </button>
       <button @click="activeTab = 'historial'"
-        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'historial' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'historial' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         📋 Historial
       </button>
     </div>
 
-    <div class="bg-white p-6 rounded-2xl shadow-sm border border-[#FFE0CC]">
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-brand-soft">
 
       <!-- TAB: ABRIR -->
       <div v-if="activeTab === 'abrir'">
-        <h2 class="text-lg font-bold text-[#FF6B2B] mb-4">Apertura de Caja</h2>
+        <h2 class="text-lg font-bold text-brand mb-4">Apertura de Caja</h2>
         <div v-if="cajaStore.cajaAbierta" class="text-gray-500 bg-gray-50 p-4 rounded-lg border border-gray-200">
           Ya hay una caja abierta. Ciérrala primero antes de abrir una nueva.
         </div>
@@ -50,15 +50,15 @@
           <div>
             <label class="block text-sm font-bold mb-1">Monto inicial (Bs.)</label>
             <input v-model.number="formApertura.monto" type="number" min="0" step="0.5"
-              class="w-full p-2 border rounded-lg focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full p-2 border rounded-lg focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold mb-1">Nombre del cajero</label>
             <input v-model="formApertura.usuario" type="text"
-              class="w-full p-2 border rounded-lg focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full p-2 border rounded-lg focus:outline-none focus:border-brand">
           </div>
           <button @click="abrirCaja" :disabled="cargando"
-            class="col-span-2 bg-[#FF6B2B] text-white font-bold py-3 rounded-lg hover:bg-[#E85D04] disabled:opacity-50 transition-colors">
+            class="col-span-2 bg-brand text-white font-bold py-3 rounded-lg hover:bg-brand-dark disabled:opacity-50 transition-colors">
             {{ cargando ? '⏳ Abriendo...' : '🟢 Abrir Caja Ahora' }}
           </button>
         </div>
@@ -67,7 +67,7 @@
       <!-- TAB: CERRAR -->
       <div v-if="activeTab === 'cerrar'">
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-lg font-bold text-[#FF6B2B]">Cierre y Arqueo</h2>
+          <h2 class="text-lg font-bold text-brand">Cierre y Arqueo</h2>
           <button v-if="cajaStore.cajaAbierta" @click="cargarResumen" :disabled="cargandoResumen"
             class="text-sm bg-gray-100 hover:bg-gray-200 font-bold px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
             {{ cargandoResumen ? '⏳ Actualizando...' : '🔄 Actualizar ventas' }}
@@ -83,19 +83,19 @@
           <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
             <div class="text-center p-3 bg-gray-50 rounded-lg border border-gray-100">
               <div class="text-xs text-gray-500 mb-1">Transacciones</div>
-              <div class="text-xl font-bold text-[#FF6B2B]">{{ resumen.total_transacciones }}</div>
+              <div class="text-xl font-bold text-brand">{{ resumen.total_transacciones }}</div>
             </div>
             <div class="text-center p-3 bg-gray-50 rounded-lg border border-gray-100">
               <div class="text-xs text-gray-500 mb-1">Total Ventas</div>
-              <div class="text-xl font-bold text-[#FF6B2B]">Bs. {{ resumen.total_ingresos.toFixed(2) }}</div>
+              <div class="text-xl font-bold text-brand">Bs. {{ resumen.total_ingresos.toFixed(2) }}</div>
             </div>
             <div class="text-center p-3 bg-gray-50 rounded-lg border border-gray-100">
               <div class="text-xs text-gray-500 mb-1">💵 Efectivo</div>
-              <div class="text-xl font-bold text-[#FF6B2B]">Bs. {{ resumen.efectivo.toFixed(2) }}</div>
+              <div class="text-xl font-bold text-brand">Bs. {{ resumen.efectivo.toFixed(2) }}</div>
             </div>
             <div class="text-center p-3 bg-gray-50 rounded-lg border border-gray-100">
               <div class="text-xs text-gray-500 mb-1">📱 QR / Tarjeta</div>
-              <div class="text-xl font-bold text-[#FF6B2B]">Bs. {{ (resumen.qr + resumen.tarjeta).toFixed(2) }}</div>
+              <div class="text-xl font-bold text-brand">Bs. {{ (resumen.qr + resumen.tarjeta).toFixed(2) }}</div>
             </div>
             <div class="text-center p-3 rounded-lg border"
               :class="resumen.total_credito > 0 ? 'bg-orange-50 border-orange-200' : 'bg-gray-50 border-gray-100'">
@@ -116,7 +116,7 @@
               <div v-for="v in ultimasVentasCaja" :key="v.id"
                 class="flex items-center justify-between p-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 text-sm">
                 <div>
-                  <span class="font-bold text-[#FF6B2B]">{{ v.numero_venta }}</span>
+                  <span class="font-bold text-brand">{{ v.numero_venta }}</span>
                   <span class="text-gray-400 ml-2 text-xs">{{ formatoFecha(v.fecha) }}</span>
                 </div>
                 <div class="flex items-center gap-3">
@@ -140,7 +140,7 @@
             <div>
               <label class="block text-sm font-bold mb-1">💵 Dinero contado en caja (Bs.)</label>
               <input v-model.number="montoContado" type="number" min="0" step="0.5"
-                class="w-full p-2 border rounded-lg focus:outline-none focus:border-[#FF6B2B]">
+                class="w-full p-2 border rounded-lg focus:outline-none focus:border-brand">
               <p class="text-xs text-gray-400 mt-1">
                 Esperado: Bs. {{ montoEsperado.toFixed(2) }}
                 (inicial Bs. {{ cajaStore.montoInicial.toFixed(2) }} + efectivo cobrado Bs. {{ resumen.efectivo.toFixed(2) }})
@@ -152,7 +152,7 @@
             <div>
               <label class="block text-sm font-bold mb-1">📝 Notas del cierre</label>
               <input v-model="notasCierre" type="text" placeholder="Observaciones..."
-                class="w-full p-2 border rounded-lg focus:outline-none focus:border-[#FF6B2B]">
+                class="w-full p-2 border rounded-lg focus:outline-none focus:border-brand">
             </div>
           </div>
 
@@ -171,7 +171,7 @@
           </div>
 
           <button @click="cerrarCaja" :disabled="cargando"
-            class="w-full bg-[#FF6B2B] text-white font-bold py-3 rounded-lg hover:bg-[#E85D04] disabled:opacity-50 transition-colors">
+            class="w-full bg-brand text-white font-bold py-3 rounded-lg hover:bg-brand-dark disabled:opacity-50 transition-colors">
             {{ cargando ? '⏳ Cerrando...' : '🔴 Cerrar Caja' }}
           </button>
         </div>
@@ -180,7 +180,7 @@
       <!-- TAB: HISTORIAL -->
       <div v-if="activeTab === 'historial'">
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-lg font-bold text-[#FF6B2B]">Historial de Cajas</h2>
+          <h2 class="text-lg font-bold text-brand">Historial de Cajas</h2>
           <button @click="actualizarHistorial"
             class="text-sm bg-gray-100 hover:bg-gray-200 font-bold px-4 py-2 rounded-lg transition-colors">
             🔄 Actualizar

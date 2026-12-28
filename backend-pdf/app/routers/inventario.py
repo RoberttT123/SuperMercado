@@ -1,8 +1,10 @@
 from fastapi import APIRouter, HTTPException, Request
 from app.supabase_client import supabase
+from app import lotes
 from app.core import historial
 from app.core.auth import SOLO_GESTION
 from app.core.fechas import ahora_bolivia
+from postgrest.exceptions import APIError
 from pydantic import BaseModel
 from typing import Optional, List
 import uuid
@@ -85,7 +87,8 @@ def buscar_producto(codigo: Optional[str] = None, nombre: Optional[str] = None):
         result = supabase.table("productos").select("*").ilike("nombre", f"%{nombre}%").eq("activo", True).limit(10).execute()
     else:
         raise HTTPException(status_code=400, detail="Debes enviar codigo o nombre")
-    return _adjuntar_niveles(result.data)
+    # Si el negocio usa compras por fecha, cada nivel con compras registradas trae su lista `lotes`
+    return lotes.adjuntar_a_productos(_adjuntar_niveles(result.data))
 
 
 @router.post("/productos", dependencies=SOLO_GESTION)
@@ -226,21 +229,54 @@ def get_movimientos(producto_id: int):
         .order("fecha", desc=True).limit(50).execute().data
 
 
+def _validar_compra(data: dict) -> list:
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list) or not items:
+        raise HTTPException(status_code=400, detail="La compra no tiene productos")
+    for item in items:
+        if not isinstance(item, dict):
+            raise HTTPException(status_code=400, detail="La compra tiene un producto mal enviado")
+        try:
+            nivel_ok = int(item["nivel_id"]) == item["nivel_id"]
+            cantidad, precio, subtotal = item["cantidad"], item["precio_unitario"], item["subtotal"]
+        except (KeyError, TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="A un producto de la compra le falta el nivel, la cantidad o el precio")
+        numeros = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (cantidad, precio, subtotal))
+        if not nivel_ok or not numeros or cantidad < 1 or int(cantidad) != cantidad or precio < 0 or subtotal < 0:
+            raise HTTPException(status_code=400, detail="Cada producto de la compra necesita una cantidad entera de 1 o más y un precio de 0 o más")
+        item["nivel_id"], item["cantidad"] = int(item["nivel_id"]), int(cantidad)    # 5.0 se guarda como 5
+    return items
+
+
+def _deshacer_compra(compra_id: int) -> None:
+    """Borra una compra que quedó a medias (por ejemplo, si no se pudo sumar el stock)."""
+    for tabla, columna in (("detalle_compras", "compra_id"), ("compras", "id")):
+        try:
+            supabase.table(tabla).delete().eq(columna, compra_id).execute()
+        except Exception as e:
+            print(f"⚠️ No se pudo limpiar la compra {compra_id} ({tabla}): {e}")
+
+
 @router.post("/compras", dependencies=SOLO_GESTION)
 def registrar_compra(data: dict, request: Request):
+    items = _validar_compra(data)
+
+    # Los productos tienen que existir: si alguien borró uno mientras se armaba la compra, se avisa antes de guardar nada
+    nivel_ids = [item["nivel_id"] for item in items]
+    niveles_info = supabase.table("producto_niveles").select("id, producto_id, nivel, productos(nombre)").in_("id", nivel_ids).execute().data
+    if set(nivel_ids) - {n["id"] for n in niveles_info}:
+        raise HTTPException(status_code=400, detail="Uno de los productos de la compra ya no existe. Vuelve a abrir la pantalla e inténtalo de nuevo.")
+    nivel_a_producto = {n["id"]: n["producto_id"] for n in niveles_info}
+    info_nivel = {n["id"]: n for n in niveles_info}
+
     numero = f"C-{ahora_bolivia().strftime('%Y%m%d')}-{str(uuid.uuid4())[:4].upper()}"
-    total = sum(item["subtotal"] for item in data["items"])
+    total = sum(item["subtotal"] for item in items)
 
     compra = supabase.table("compras").insert({
         "numero_compra": numero, "total": total, "notas": data.get("notas", ""),
         "estado": "completada", "proveedor_id": data.get("proveedor_id")
     }).execute()
     compra_id = compra.data[0]["id"]
-
-    nivel_ids = [item["nivel_id"] for item in data["items"]]
-    niveles_info = supabase.table("producto_niveles").select("id, producto_id, nivel, productos(nombre)").in_("id", nivel_ids).execute().data
-    nivel_a_producto = {n["id"]: n["producto_id"] for n in niveles_info}
-    info_nivel = {n["id"]: n for n in niveles_info}
 
     detalle_rows = [{
         "compra_id": compra_id,
@@ -249,11 +285,24 @@ def registrar_compra(data: dict, request: Request):
         "cantidad": item["cantidad"],
         "precio_unitario": item["precio_unitario"],
         "subtotal": item["subtotal"]
-    } for item in data["items"]]
-    supabase.table("detalle_compras").insert(detalle_rows).execute()
+    } for item in items]
 
-    items_json = [{"nivel_id": item["nivel_id"], "cantidad": item["cantidad"]} for item in data["items"]]
-    supabase.rpc("procesar_compra_niveles", {"p_items": items_json}).execute()
+    # Si algo falla al guardar las líneas o al sumar el stock, la compra no queda a medias: se borra
+    # (así, al intentarlo de nuevo, no aparece dos veces en los reportes).
+    items_json = [{"nivel_id": item["nivel_id"], "cantidad": item["cantidad"]} for item in items]
+    try:
+        detalle_guardado = supabase.table("detalle_compras").insert(detalle_rows).execute().data or []
+        supabase.rpc("procesar_compra_niveles", {"p_items": items_json}).execute()
+    except Exception as e:
+        _deshacer_compra(compra_id)
+        if isinstance(e, APIError):
+            raise HTTPException(status_code=400, detail=f"No se pudo registrar la compra: {e.message}")
+        raise
+
+    # Compras por fecha: cada línea queda guardada con su fecha y su precio de compra
+    aviso = None
+    if lotes.activos():
+        aviso = lotes.guardar_compra(compra_id, compra.data[0].get("fecha"), detalle_rows, detalle_guardado)
 
     nombre_prov = historial.nombre_proveedor(data.get("proveedor_id"))
     proveedor = f" · Proveedor: {nombre_prov}" if nombre_prov else ""
@@ -264,9 +313,21 @@ def registrar_compra(data: dict, request: Request):
         "nivel": (info_nivel.get(item["nivel_id"]) or {}).get("nivel"),
         "detalle": f"Compra {numero} · +{item['cantidad']} al stock · {historial.bs(item['precio_unitario'])} c/u{proveedor}",
         "datos": {"numero_compra": numero, "cantidad": item["cantidad"], "precio_unitario": item["precio_unitario"]},
-    } for item in data["items"]])
+    } for item in items])
 
-    return {"success": True, "numero_compra": numero, "total": total}
+    respuesta = {"success": True, "numero_compra": numero, "total": total}
+    if aviso:
+        respuesta["aviso"] = aviso
+    return respuesta
+
+
+@router.get("/niveles/{nivel_id}/compras", dependencies=SOLO_GESTION)
+def compras_del_nivel(nivel_id: int, limite: int = 8):
+    """Las últimas compras de este producto (fecha, precio de compra, cantidad y cuántas quedan). Sirve para
+    acordarse a cuánto se compró la vez pasada mientras se registra una compra nueva."""
+    if not lotes.activos():
+        return {"activo": False, "compras": []}
+    return {"activo": True, "compras": lotes.historial_de_nivel(nivel_id, min(max(limite, 1), 30))}
 
 
 @router.get("/compras/{compra_id}/detalle", dependencies=SOLO_GESTION)

@@ -1,11 +1,12 @@
 import api from './api';
 
 const authService = {
-  async login(username, password) {
+  async login(username, password, negocio) {
     try {
       const formData = new URLSearchParams();
       formData.append("username", username);
       formData.append("password", password);
+      formData.append("negocio", negocio);  // la contraseña se valida solo contra la base de este negocio
 
       const response = await api.post('/auth/login', formData, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
@@ -15,7 +16,8 @@ const authService = {
         localStorage.setItem('token', response.data.access_token);
         localStorage.setItem('user', JSON.stringify({
           username: response.data.username,
-          role: response.data.role
+          role: response.data.role,
+          negocio: response.data.negocio?.id || negocio
         }));
       }
       return response.data;
@@ -28,6 +30,7 @@ const authService = {
   logout() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    localStorage.removeItem('negocioConfig');
   },
 
   getCurrentUser() {

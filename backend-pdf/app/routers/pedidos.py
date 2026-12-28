@@ -1,7 +1,11 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from app.supabase_client import supabase
+from app.negocios import textos_pdf
 from app.core.fechas import ahora_bolivia, texto_fecha
+from app.core import clientes_venta
+from app import lotes
+from postgrest.exceptions import APIError
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
@@ -113,12 +117,12 @@ def descargar_pdf_pedido(pedido_id: int):
     pdf.add_page()
     pdf.set_margins(12, 12, 12)
 
-    pdf.set_fill_color(255, 107, 43)
+    pdf.set_fill_color(*textos_pdf()["principal"])
     pdf.rect(0, 0, pdf.w, 28, style="F")
     pdf.set_y(6)
     pdf.set_font("Helvetica", "B", 16)
     pdf.set_text_color(255, 255, 255)
-    pdf.cell(0, 8, "ALMACEN CORI", ln=True, align="C")
+    pdf.cell(0, 8, textos_pdf()["titulo"], ln=True, align="C")
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(0, 6, "Hoja de Pedido", ln=True, align="C")
 
@@ -134,8 +138,8 @@ def descargar_pdf_pedido(pedido_id: int):
     pdf.ln(3)
 
     ancho = pdf.w - 24
-    pdf.set_fill_color(255, 235, 210)
-    pdf.set_text_color(150, 60, 0)
+    pdf.set_fill_color(*textos_pdf()["aviso_fondo"])
+    pdf.set_text_color(*textos_pdf()["aviso_texto"])
     pdf.set_font("Helvetica", "B", 8)
     pdf.cell(ancho * 0.45, 7, "PRODUCTO", fill=True)
     pdf.cell(ancho * 0.2, 7, "NIVEL", fill=True, align="C")
@@ -155,7 +159,7 @@ def descargar_pdf_pedido(pedido_id: int):
     pdf.ln(4)
     pdf.set_font("Helvetica", "I", 8)
     pdf.set_text_color(120, 120, 120)
-    pdf.cell(0, 5, "Pedido pendiente de entrega - Almacen Cori", ln=True, align="C")
+    pdf.cell(0, 5, f"Pedido pendiente de entrega - {textos_pdf()['nombre']}", ln=True, align="C")
 
     buffer = io.BytesIO(pdf.output())
     return StreamingResponse(
@@ -191,12 +195,12 @@ def nota_venta_pdf(pedido_id: int):
     pdf.set_margins(12, 12, 12)
     ancho = pdf.w - 24
 
-    pdf.set_fill_color(255, 107, 43)
+    pdf.set_fill_color(*textos_pdf()["principal"])
     pdf.rect(0, 0, pdf.w, 30, style="F")
     pdf.set_y(6)
     pdf.set_font("Helvetica", "B", 16)
     pdf.set_text_color(255, 255, 255)
-    pdf.cell(0, 8, "ALMACEN CORI", ln=True, align="C")
+    pdf.cell(0, 8, textos_pdf()["titulo"], ln=True, align="C")
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(0, 6, "Nota de Venta", ln=True, align="C")
 
@@ -213,7 +217,7 @@ def nota_venta_pdf(pedido_id: int):
 
     pdf.set_font("Helvetica", "B", 9)
     pdf.set_text_color(40, 40, 40)
-    cliente = p.get("cliente") or "Consumidor final"
+    cliente = p.get("cliente") or clientes_venta.SIN_CLIENTE
     pdf.cell(0, 7, f"Cliente: {cliente}", ln=True)
     if p.get("vendedor"):
         pdf.set_font("Helvetica", "", 8)
@@ -221,13 +225,13 @@ def nota_venta_pdf(pedido_id: int):
         pdf.cell(0, 5, f"Vendedor: {p['vendedor']}", ln=True)
     pdf.ln(2)
 
-    pdf.set_draw_color(255, 107, 43)
+    pdf.set_draw_color(*textos_pdf()["principal"])
     pdf.set_line_width(0.5)
     pdf.line(12, pdf.get_y(), pdf.w - 12, pdf.get_y())
     pdf.ln(3)
 
-    pdf.set_fill_color(255, 235, 210)
-    pdf.set_text_color(150, 60, 0)
+    pdf.set_fill_color(*textos_pdf()["aviso_fondo"])
+    pdf.set_text_color(*textos_pdf()["aviso_texto"])
     pdf.set_font("Helvetica", "B", 8)
     col_prod   = ancho * 0.36
     col_nivel  = ancho * 0.17
@@ -243,11 +247,11 @@ def nota_venta_pdf(pedido_id: int):
     pdf.set_text_color(40, 40, 40)
     pdf.set_font("Helvetica", "", 8)
     fill = False
-    for d in detalle.data:
+    for d in lotes.unir_lineas(detalle.data):
         nombre = (d.get("productos") or {}).get("nombre", "-")
         nivel_nombre = (d.get("producto_niveles") or {}).get("nivel", "-")
         sub = float(d["subtotal"])
-        pdf.set_fill_color(252, 248, 244) if fill else pdf.set_fill_color(255, 255, 255)
+        pdf.set_fill_color(*textos_pdf()["fila"]) if fill else pdf.set_fill_color(255, 255, 255)
         pdf.cell(col_prod,  6, nombre[:22],                          fill=True)
         pdf.cell(col_nivel, 6, nivel_nombre,                         fill=True, align="C")
         pdf.cell(col_cant,  6, str(d["cantidad"]),                   fill=True, align="C")
@@ -262,7 +266,7 @@ def nota_venta_pdf(pedido_id: int):
     pdf.ln(3)
 
     pdf.set_font("Helvetica", "B", 11)
-    pdf.set_text_color(255, 107, 43)
+    pdf.set_text_color(*textos_pdf()["acento"])
     pdf.cell(ancho - col_sub, 8, "TOTAL PAGADO:", align="R")
     pdf.set_text_color(40, 40, 40)
     pdf.cell(col_sub, 8, f"Bs. {float(v['total']):.2f}", align="R", ln=True)
@@ -284,7 +288,7 @@ def nota_venta_pdf(pedido_id: int):
         pdf.cell(col_sub, 6, f"Bs. {float(v['cambio']):.2f}", align="R", ln=True)
 
     pdf.ln(5)
-    pdf.set_draw_color(255, 107, 43)
+    pdf.set_draw_color(*textos_pdf()["principal"])
     pdf.set_line_width(0.5)
     pdf.line(12, pdf.get_y(), pdf.w - 12, pdf.get_y())
     pdf.ln(4)
@@ -292,7 +296,7 @@ def nota_venta_pdf(pedido_id: int):
     pdf.set_font("Helvetica", "I", 8)
     pdf.set_text_color(120, 120, 120)
     pdf.cell(0, 5, "Gracias por su compra!", ln=True, align="C")
-    pdf.cell(0, 5, "Almacen Cori - Su tienda de confianza", ln=True, align="C")
+    pdf.cell(0, 5, f"{textos_pdf()['nombre']} - {textos_pdf()['pie'].capitalize()}", ln=True, align="C")
 
     buffer = io.BytesIO(pdf.output())
     return StreamingResponse(
@@ -363,6 +367,23 @@ def entregar_pedido(pedido_id: int, data: dict):
     if monto_recibido and not es_credito:
         cambio = monto_recibido - total
 
+    # Compras por fecha: de qué compra sale cada producto (lo más antiguo primero) y con qué precio de compra queda anotado.
+    # Se decide ANTES de crear nada.
+    con_lotes, filas = False, None
+    if items and lotes.activos():
+        try:
+            filas = lotes.asignar([{
+                "producto_id": i["producto_id"], "nivel_id": i["nivel_id"], "cantidad": i["cantidad"],
+                "precio_unitario": i["precio_venta"], "precio_compra": i.get("precio_compra", 0),
+                "subtotal": i["subtotal"], "lote_id": None} for i in items])
+        except lotes.ErrorDeLote as e:
+            raise HTTPException(status_code=e.status, detail=str(e))
+        con_lotes = filas is not None
+    if filas is None:
+        filas = [{"producto_id": i["producto_id"], "nivel_id": i["nivel_id"], "cantidad": i["cantidad"],
+                  "precio_unitario": i["precio_venta"], "precio_compra": i.get("precio_compra", 0),
+                  "subtotal": i["subtotal"]} for i in items]
+
     nueva_venta = supabase.table("ventas").insert({
         "numero_venta": numero_venta,
         "subtotal": total,
@@ -379,21 +400,40 @@ def entregar_pedido(pedido_id: int, data: dict):
 
     venta_id = nueva_venta.data[0]["id"]
 
-    detalle_rows = [{
-        "venta_id": venta_id,
-        "producto_id": item["producto_id"],
-        "nivel_id": item["nivel_id"],
-        "cantidad": item["cantidad"],
-        "precio_unitario": item["precio_venta"],
-        "precio_compra": item.get("precio_compra", 0),
-        "subtotal": item["subtotal"]
-    } for item in items]
-    if detalle_rows:
-        supabase.table("detalle_ventas").insert(detalle_rows).execute()
+    detalle_rows = []
+    for f in filas:
+        fila = {
+            "venta_id": venta_id,
+            "producto_id": f["producto_id"],
+            "nivel_id": f["nivel_id"],
+            "cantidad": f["cantidad"],
+            "precio_unitario": f["precio_unitario"],
+            "precio_compra": f["precio_compra"],
+            "subtotal": f["subtotal"]
+        }
+        if con_lotes:
+            fila["lote_id"] = f["lote_id"]
+        detalle_rows.append(fila)
 
-    items_json = [{"nivel_id": item["nivel_id"], "cantidad": item["cantidad"]} for item in items]
-    if items_json:
-        supabase.rpc("procesar_venta_niveles", {"p_items": items_json}).execute()
+    # Si no se puede guardar el detalle o descontar el stock (por ejemplo, no alcanza), la venta no queda a medias
+    try:
+        if detalle_rows:
+            supabase.table("detalle_ventas").insert(detalle_rows).execute()
+        totales = {}
+        for f in filas:
+            totales[f["nivel_id"]] = totales.get(f["nivel_id"], 0) + f["cantidad"]
+        items_json = [{"nivel_id": n, "cantidad": c} for n, c in totales.items()]
+        if items_json:
+            supabase.rpc("procesar_venta_niveles", {"p_items": items_json}).execute()
+    except Exception as e:
+        for tabla, columna in (("detalle_ventas", "venta_id"), ("ventas", "id")):
+            try:
+                supabase.table(tabla).delete().eq(columna, venta_id).execute()
+            except Exception as limpieza:
+                print(f"⚠️ No se pudo limpiar la venta {venta_id} ({tabla}): {limpieza}")
+        if isinstance(e, APIError):
+            raise HTTPException(status_code=400, detail=f"No se pudo entregar el pedido: {e.message}")
+        raise
 
     if es_credito and cliente_id:
         saldo_credito = max(0, total - monto_recibido)

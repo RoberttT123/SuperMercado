@@ -1,15 +1,15 @@
 <template>
   <div class="p-8 pl-10 max-w-full">
-    <div class="mb-6 border-b border-[#FFE0CC] pb-4">
-      <h1 class="text-3xl font-black text-[#FF6B2B] mb-1">👥 Clientes</h1>
+    <div class="mb-6 border-b border-brand-soft pb-4">
+      <h1 class="text-3xl font-black text-brand mb-1">👥 Clientes</h1>
       <p class="text-gray-500 text-sm">Gestión de clientes y cuentas por cobrar (fiado).</p>
     </div>
 
     <div class="mb-6 flex border-b border-gray-200 overflow-x-auto">
-      <button @click="activeTab = 'lista'" :class="['whitespace-nowrap py-3 px-6 font-bold text-sm transition-colors', activeTab === 'lista' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">📋 Lista</button>
-      <button @click="activeTab = 'nuevo'" :class="['whitespace-nowrap py-3 px-6 font-bold text-sm transition-colors', activeTab === 'nuevo' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">➕ Nuevo Cliente</button>
-      <button @click="activeTab = 'editar'" :class="['whitespace-nowrap py-3 px-6 font-bold text-sm transition-colors', activeTab === 'editar' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">✏️ Editar Cliente</button>
-      <button @click="activeTab = 'cobranza'; cargarClientes()" :class="['whitespace-nowrap py-3 px-6 font-bold text-sm transition-colors relative', activeTab === 'cobranza' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+      <button @click="activeTab = 'lista'" :class="['whitespace-nowrap py-3 px-6 font-bold text-sm transition-colors', activeTab === 'lista' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">📋 Lista</button>
+      <button @click="activeTab = 'nuevo'" :class="['whitespace-nowrap py-3 px-6 font-bold text-sm transition-colors', activeTab === 'nuevo' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">➕ Nuevo Cliente</button>
+      <button @click="activeTab = 'editar'" :class="['whitespace-nowrap py-3 px-6 font-bold text-sm transition-colors', activeTab === 'editar' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">✏️ Editar Cliente</button>
+      <button @click="activeTab = 'cobranza'; cargarClientes()" :class="['whitespace-nowrap py-3 px-6 font-bold text-sm transition-colors relative', activeTab === 'cobranza' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         💰 Cuentas por Cobrar
         <span v-if="deudores.length > 0" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center">
           {{ deudores.length }}
@@ -17,13 +17,13 @@
       </button>
     </div>
 
-    <div class="bg-white rounded-2xl p-6 border border-[#FFE0CC] shadow-sm mb-10">
+    <div class="bg-white rounded-2xl p-6 border border-brand-soft shadow-sm mb-10">
 
       <!-- ══════════════ TAB LISTA ══════════════ -->
       <div v-if="activeTab === 'lista'">
-        <h2 class="text-lg font-bold text-[#FF6B2B] mb-4">Todos los Clientes</h2>
+        <h2 class="text-lg font-bold text-brand mb-4">Todos los Clientes</h2>
         <input v-model="filtroLista" type="text" placeholder="🔍 Buscar por nombre..."
-          class="w-full px-4 py-2 mb-4 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+          class="w-full px-4 py-2 mb-4 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
 
         <div v-if="cargando" class="text-center py-8 text-gray-400">⏳ Cargando...</div>
         <div v-else-if="clientesFiltrados.length === 0" class="text-center py-8 text-gray-500 bg-gray-50 rounded-xl border border-gray-200">
@@ -41,7 +41,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
-              <tr v-for="c in clientesFiltrados" :key="c.id" class="hover:bg-orange-50/50">
+              <tr v-for="c in clientesFiltrados" :key="c.id" class="hover:bg-brand-tint/50">
                 <td class="py-3 font-bold">{{ c.nombre }}</td>
                 <td class="py-3 text-sm text-gray-500">{{ c.nit_ci || '—' }}</td>
                 <td class="py-3 text-sm text-gray-500">{{ c.telefono || '—' }}</td>
@@ -57,36 +57,36 @@
 
       <!-- ══════════════ TAB NUEVO ══════════════ -->
       <div v-if="activeTab === 'nuevo'">
-        <h2 class="text-lg font-bold text-[#FF6B2B] mb-4">Registrar Nuevo Cliente</h2>
+        <h2 class="text-lg font-bold text-brand mb-4">Registrar Nuevo Cliente</h2>
         <form @submit.prevent="guardarNuevoCliente" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">👤 Nombre *</label>
             <input v-model="formNuevo.nombre" type="text" required
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">🪪 NIT / CI</label>
             <input v-model="formNuevo.nit_ci" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">📞 Teléfono</label>
             <input v-model="formNuevo.telefono" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">💳 Límite de crédito (Bs.)</label>
             <input v-model.number="formNuevo.limite_credito" type="number" min="0" step="0.01"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div class="md:col-span-2">
             <label class="block text-sm font-bold text-gray-700 mb-1">📍 Dirección</label>
             <input v-model="formNuevo.direccion" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div class="md:col-span-2">
             <button type="submit" :disabled="guardando"
-              class="w-full bg-[#FF6B2B] hover:bg-[#E85510] text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50">
+              class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50">
               {{ guardando ? '⏳ Guardando...' : '✅ Guardar Cliente' }}
             </button>
           </div>
@@ -95,9 +95,9 @@
 
       <!-- ══════════════ TAB EDITAR ══════════════ -->
       <div v-if="activeTab === 'editar'">
-        <h2 class="text-lg font-bold text-[#FF6B2B] mb-4">Editar Cliente</h2>
+        <h2 class="text-lg font-bold text-brand mb-4">Editar Cliente</h2>
         <select v-model="clienteAEditarId" @change="cargarDatosEdicion"
-          class="w-full px-4 py-2 mb-6 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+          class="w-full px-4 py-2 mb-6 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           <option :value="null">-- Selecciona un cliente --</option>
           <option v-for="c in clientes" :key="c.id" :value="c.id">{{ c.nombre }}</option>
         </select>
@@ -106,27 +106,27 @@
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">Nombre</label>
             <input v-model="formEditar.nombre" type="text" required
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">NIT / CI</label>
             <input v-model="formEditar.nit_ci" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">Teléfono</label>
             <input v-model="formEditar.telefono" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">Límite de crédito (Bs.)</label>
             <input v-model.number="formEditar.limite_credito" type="number" min="0" step="0.01"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div class="md:col-span-2">
             <label class="block text-sm font-bold text-gray-700 mb-1">Dirección</label>
             <input v-model="formEditar.direccion" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div class="md:col-span-2 bg-gray-50 rounded-lg p-3 text-sm text-gray-500">
             Saldo pendiente actual: <strong class="text-red-600">Bs. {{ formEditar.saldo_pendiente.toFixed(2) }}</strong>
@@ -134,7 +134,7 @@
           </div>
           <div class="md:col-span-2">
             <button type="submit" :disabled="guardando"
-              class="w-full bg-[#FF6B2B] hover:bg-[#E85510] text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50">
+              class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50">
               {{ guardando ? '⏳ Guardando...' : '💾 Actualizar Cliente' }}
             </button>
           </div>
@@ -146,7 +146,7 @@
 
       <!-- ══════════════ TAB COBRANZA ══════════════ -->
       <div v-if="activeTab === 'cobranza'">
-        <h2 class="text-lg font-bold text-[#FF6B2B] mb-1">💰 Cuentas por Cobrar</h2>
+        <h2 class="text-lg font-bold text-brand mb-1">💰 Cuentas por Cobrar</h2>
         <p class="text-sm text-gray-500 mb-6">Clientes con saldo pendiente. Haz clic para ver el detalle y registrar un abono.</p>
 
         <div v-if="deudores.length === 0" class="bg-green-50 text-green-700 p-4 rounded-lg font-bold text-center border border-green-200">
@@ -185,7 +185,7 @@
                   <div class="flex-1">
                     <label class="block text-xs font-bold text-gray-600 mb-1">💵 Registrar abono (Bs.)</label>
                     <input type="number" min="0.01" step="0.01" v-model.number="montoAbono[c.id]"
-                      class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-sm">
+                      class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand text-sm">
                   </div>
                   <button @click="registrarAbono(c)" :disabled="!montoAbono[c.id]"
                     class="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-lg text-sm">

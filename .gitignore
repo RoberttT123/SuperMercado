@@ -9,3 +9,9 @@ frontend-vue/node_modules/
 frontend-vue/dist/
 frontend-vue/.env.local
 frontend-vue/.env.production
+
+# Copias de respaldo que se hacen antes de instalar cambios: se quedan en tu computadora, no se suben
+_respaldo_*/
+
+# Archivos que crea macOS
+.DS_Store

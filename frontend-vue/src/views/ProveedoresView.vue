@@ -1,38 +1,38 @@
 <template>
   <div class="p-8 pl-10 max-w-full">
-    <div class="mb-6 border-b border-[#FFE0CC] pb-4">
-      <h1 class="text-3xl font-black text-[#FF6B2B] mb-1">🏭 Proveedores</h1>
+    <div class="mb-6 border-b border-brand-soft pb-4">
+      <h1 class="text-3xl font-black text-brand mb-1">🏭 Proveedores</h1>
       <p class="text-gray-500 text-sm">Gestión de proveedores e historial de compras.</p>
     </div>
 
     <!-- Tabs -->
     <div class="flex border-b border-gray-200 mb-6">
       <button @click="activeTab = 'lista'"
-        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'lista' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'lista' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         📋 Lista
       </button>
       <button @click="activeTab = 'nuevo'"
-        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'nuevo' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'nuevo' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         ➕ Nuevo Proveedor
       </button>
       <button v-if="proveedorSeleccionado" @click="activeTab = 'editar'"
-        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'editar' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'editar' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         ✏️ Editar
       </button>
       <button v-if="proveedorSeleccionado" @click="activeTab = 'compras'"
-        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'compras' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+        :class="['px-6 py-3 font-bold text-sm transition-colors', activeTab === 'compras' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         📦 Historial de Compras
       </button>
     </div>
 
-    <div class="bg-white rounded-2xl p-6 border border-[#FFE0CC] shadow-sm">
+    <div class="bg-white rounded-2xl p-6 border border-brand-soft shadow-sm">
 
       <!-- LISTA -->
       <div v-if="activeTab === 'lista'">
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-lg font-bold text-[#FF6B2B]">Todos los Proveedores</h2>
+          <h2 class="text-lg font-bold text-brand">Todos los Proveedores</h2>
           <input v-model="busqueda" type="text" placeholder="🔍 Buscar..."
-            class="px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-sm w-64">
+            class="px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand text-sm w-64">
         </div>
 
         <div v-if="cargando" class="text-center py-8 text-gray-400">⏳ Cargando...</div>
@@ -55,7 +55,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
-              <tr v-for="p in proveedoresFiltrados" :key="p.id" class="hover:bg-orange-50/50">
+              <tr v-for="p in proveedoresFiltrados" :key="p.id" class="hover:bg-brand-tint/50">
                 <td class="py-3 font-bold text-gray-800">{{ p.nombre }}</td>
                 <td class="py-3 text-sm text-gray-600">{{ p.contacto || '—' }}</td>
                 <td class="py-3 text-sm text-gray-600">{{ p.telefono || '—' }}</td>
@@ -73,7 +73,7 @@
                       ✏️ Editar
                     </button>
                     <button @click="seleccionarProveedor(p); activeTab = 'compras'"
-                      class="text-xs bg-orange-50 text-[#FF6B2B] font-bold px-3 py-1 rounded-lg hover:bg-orange-100 transition-colors">
+                      class="text-xs bg-brand-tint text-brand font-bold px-3 py-1 rounded-lg hover:bg-brand-soft transition-colors">
                       📦 Compras
                     </button>
                     <button v-if="p.activo" @click="toggleActivo(p)"
@@ -95,31 +95,31 @@
 
       <!-- NUEVO -->
       <div v-if="activeTab === 'nuevo'">
-        <h2 class="text-lg font-bold text-[#FF6B2B] mb-6">Registrar Nuevo Proveedor</h2>
+        <h2 class="text-lg font-bold text-brand mb-6">Registrar Nuevo Proveedor</h2>
         <form @submit.prevent="guardarNuevo" class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">🏭 Nombre *</label>
             <input v-model="formNuevo.nombre" type="text" required placeholder="Ej: Distribuidora Norte"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">👤 Contacto</label>
             <input v-model="formNuevo.contacto" type="text" placeholder="Nombre del representante"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">📞 Teléfono</label>
             <input v-model="formNuevo.telefono" type="text" placeholder="Ej: 7712 3456"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">📍 Dirección</label>
             <input v-model="formNuevo.direccion" type="text" placeholder="Ej: Av. Principal #123"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div class="md:col-span-2">
             <button type="submit" :disabled="guardando"
-              class="w-full bg-[#FF6B2B] hover:bg-[#E85510] text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50">
+              class="w-full bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50">
               {{ guardando ? '⏳ Guardando...' : '✅ Registrar Proveedor' }}
             </button>
           </div>
@@ -128,31 +128,31 @@
 
       <!-- EDITAR -->
       <div v-if="activeTab === 'editar' && proveedorSeleccionado">
-        <h2 class="text-lg font-bold text-[#FF6B2B] mb-6">Editar: {{ proveedorSeleccionado.nombre }}</h2>
+        <h2 class="text-lg font-bold text-brand mb-6">Editar: {{ proveedorSeleccionado.nombre }}</h2>
         <form @submit.prevent="guardarEdicion" class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">🏭 Nombre *</label>
             <input v-model="formEditar.nombre" type="text" required
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">👤 Contacto</label>
             <input v-model="formEditar.contacto" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">📞 Teléfono</label>
             <input v-model="formEditar.telefono" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">📍 Dirección</label>
             <input v-model="formEditar.direccion" type="text"
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           </div>
           <div class="md:col-span-2 flex gap-4">
             <button type="submit" :disabled="guardando"
-              class="flex-1 bg-[#FF6B2B] hover:bg-[#E85510] text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50">
+              class="flex-1 bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50">
               {{ guardando ? '⏳ Guardando...' : '💾 Guardar Cambios' }}
             </button>
             <button type="button" @click="activeTab = 'lista'"
@@ -167,7 +167,7 @@
       <div v-if="activeTab === 'compras' && proveedorSeleccionado">
         <div class="flex items-center gap-4 mb-6">
           <div>
-            <h2 class="text-lg font-bold text-[#FF6B2B]">📦 Compras — {{ proveedorSeleccionado.nombre }}</h2>
+            <h2 class="text-lg font-bold text-brand">📦 Compras — {{ proveedorSeleccionado.nombre }}</h2>
             <p class="text-xs text-gray-400 mt-1">Últimas 20 compras registradas</p>
           </div>
         </div>
@@ -182,19 +182,19 @@
         <div v-else>
           <!-- Resumen rápido -->
           <div class="grid grid-cols-3 gap-4 mb-6">
-            <div class="bg-[#FFF9F6] rounded-xl p-4 border border-[#FFE0CC] text-center">
+            <div class="bg-brand-bg rounded-xl p-4 border border-brand-soft text-center">
               <div class="text-xs text-gray-400 uppercase font-bold mb-1">Total Compras</div>
-              <div class="text-2xl font-black text-[#FF6B2B]">{{ comprasProveedor.length }}</div>
+              <div class="text-2xl font-black text-brand">{{ comprasProveedor.length }}</div>
             </div>
-            <div class="bg-[#FFF9F6] rounded-xl p-4 border border-[#FFE0CC] text-center">
+            <div class="bg-brand-bg rounded-xl p-4 border border-brand-soft text-center">
               <div class="text-xs text-gray-400 uppercase font-bold mb-1">Monto Total</div>
-              <div class="text-2xl font-black text-[#FF6B2B]">
+              <div class="text-2xl font-black text-brand">
                 Bs. {{ totalComprasProveedor.toFixed(2) }}
               </div>
             </div>
-            <div class="bg-[#FFF9F6] rounded-xl p-4 border border-[#FFE0CC] text-center">
+            <div class="bg-brand-bg rounded-xl p-4 border border-brand-soft text-center">
               <div class="text-xs text-gray-400 uppercase font-bold mb-1">Última Compra</div>
-              <div class="text-sm font-black text-[#FF6B2B]">
+              <div class="text-sm font-black text-brand">
                 {{ formatoFecha(comprasProveedor[0]?.fecha) }}
               </div>
             </div>
@@ -213,7 +213,7 @@
               </thead>
               <tbody class="divide-y divide-gray-100">
                 <tr v-for="c in comprasProveedor" :key="c.id" class="hover:bg-gray-50">
-                  <td class="py-3 font-bold text-[#FF6B2B]">{{ c.numero_compra }}</td>
+                  <td class="py-3 font-bold text-brand">{{ c.numero_compra }}</td>
                   <td class="py-3 text-sm">{{ formatoFecha(c.fecha) }}</td>
                   <td class="py-3 text-right font-bold">Bs. {{ c.total.toFixed(2) }}</td>
                   <td class="py-3 text-center">

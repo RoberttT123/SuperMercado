@@ -25,6 +25,9 @@ export const formatoFechaHora = (valor, opciones = FORMATO_COMPLETO) => {
   return d ? d.toLocaleString('es-BO', { timeZone: ZONA_BOLIVIA, ...opciones }) : '—'
 }
 
+// "05/10/2026" (solo el día, en hora de Bolivia)
+export const formatoDia = (valor) => formatoFechaHora(valor, { day: '2-digit', month: '2-digit', year: 'numeric' })
+
 // "YYYY-MM-DD" del día en Bolivia (por defecto, hoy). No usar toISOString():
 // da el día en UTC, que después de las 20:00 de Bolivia ya es "mañana".
 export const diaBolivia = (valor = new Date()) => {

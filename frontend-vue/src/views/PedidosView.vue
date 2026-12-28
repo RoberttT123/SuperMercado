@@ -1,7 +1,7 @@
 <template>
   <div class="p-6 max-w-full">
-    <div class="mb-6 border-b border-[#FFE0CC] pb-4">
-      <h1 class="text-3xl font-black text-[#FF6B2B] mb-1">📋 Pedidos</h1>
+    <div class="mb-6 border-b border-brand-soft pb-4">
+      <h1 class="text-3xl font-black text-brand mb-1">📋 Pedidos</h1>
       <p class="text-gray-500 text-sm">Toma pedidos en visita y conviértelos en ventas al entregar.</p>
     </div>
 
@@ -9,12 +9,12 @@
     <div class="flex border-b border-gray-200 mb-6 overflow-x-auto">
       <button @click="activeTab = 'nuevo'"
         :class="['whitespace-nowrap px-6 py-3 font-bold text-sm transition-colors',
-          activeTab === 'nuevo' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+          activeTab === 'nuevo' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         📝 Nuevo Pedido
       </button>
       <button @click="activeTab = 'pendientes'; cargarPendientes()"
         :class="['whitespace-nowrap px-6 py-3 font-bold text-sm transition-colors relative',
-          activeTab === 'pendientes' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+          activeTab === 'pendientes' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         📦 Pendientes
         <span v-if="pedidosPendientes.length > 0"
           class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center">
@@ -23,30 +23,30 @@
       </button>
       <button @click="activeTab = 'historial'; cargarHistorial()"
         :class="['whitespace-nowrap px-6 py-3 font-bold text-sm transition-colors',
-          activeTab === 'historial' ? 'text-[#FF6B2B] border-b-2 border-[#FF6B2B]' : 'text-gray-500 hover:text-gray-700']">
+          activeTab === 'historial' ? 'text-brand border-b-2 border-brand' : 'text-gray-500 hover:text-gray-700']">
         📊 Mi Historial
       </button>
     </div>
 
-    <div class="bg-white rounded-2xl p-6 border border-[#FFE0CC] shadow-sm">
+    <div class="bg-white rounded-2xl p-6 border border-brand-soft shadow-sm">
 
       <!-- ══════════════════════════════════════════════
            TAB 1 — NUEVO PEDIDO
       ══════════════════════════════════════════════ -->
       <div v-if="activeTab === 'nuevo'">
-        <h2 class="text-lg font-bold text-[#FF6B2B] mb-6">Tomar pedido en visita</h2>
+        <h2 class="text-lg font-bold text-brand mb-6">Tomar pedido en visita</h2>
 
         <!-- Datos del cliente -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">👤 Nombre del cliente *</label>
             <input v-model="formPedido.cliente" type="text" placeholder="Ej: Don Solomeo Paredes"
-              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-base">
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-brand text-base">
           </div>
           <div>
             <label class="block text-sm font-bold text-gray-700 mb-1">📝 Notas (opcional)</label>
             <input v-model="formPedido.notas" type="text" placeholder="Ej: entregar el martes"
-              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-base">
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-brand text-base">
           </div>
         </div>
 
@@ -57,10 +57,10 @@
 
           <div v-if="!clienteVinculado">
             <input v-model="busquedaClientePedido" type="text" placeholder="Buscar cliente por nombre..."
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-sm">
+              class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand text-sm">
             <div v-if="resultadosClientesPedido.length > 0" class="mt-2 border border-gray-200 rounded-xl overflow-hidden bg-white">
               <div v-for="c in resultadosClientesPedido" :key="c.id" @click="vincularCliente(c)"
-                class="p-2 hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-0 text-sm transition-colors">
+                class="p-2 hover:bg-brand-tint cursor-pointer border-b border-gray-100 last:border-0 text-sm transition-colors">
                 <div class="font-bold">{{ c.nombre }}</div>
                 <div class="text-xs text-gray-400">Debe: Bs. {{ c.saldo_pendiente.toFixed(2) }} · Límite: Bs. {{ c.limite_credito.toFixed(2) }}</div>
               </div>
@@ -79,14 +79,14 @@
         <div class="mb-4">
           <label class="block text-sm font-bold text-gray-700 mb-1">🔍 Buscar producto</label>
           <input v-model="busquedaProducto" type="text" placeholder="Escribe el nombre del producto..."
-            class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-base">
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-brand text-base">
         </div>
 
         <!-- Resultados búsqueda -->
         <div v-if="busquedaProducto && productosBuscados.length > 0"
           class="mb-6 border border-gray-200 rounded-xl overflow-hidden">
           <div v-for="prod in productosBuscados" :key="prod.id"
-            class="p-3 border-b border-gray-100 last:border-0 hover:bg-orange-50 transition-colors">
+            class="p-3 border-b border-gray-100 last:border-0 hover:bg-brand-tint transition-colors">
             <div class="mb-2">
               <span class="font-bold text-sm">{{ prod.nombre }}</span>
               <span class="text-xs text-gray-400 ml-2">{{ prod.codigo }}</span>
@@ -115,9 +115,9 @@
                 </div>
                 <div class="flex items-center gap-2">
                   <input type="number" min="1" v-model.number="cantidadesTemp[nivel.id]"
-                    class="w-16 px-2 py-1 border rounded-lg text-center text-sm focus:outline-none focus:border-[#FF6B2B]">
+                    class="w-16 px-2 py-1 border rounded-lg text-center text-sm focus:outline-none focus:border-brand">
                   <button @click="agregarAlPedido(prod, nivel)"
-                    class="bg-[#FF6B2B] text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-[#E85510] transition-colors">
+                    class="bg-brand text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-brand-dark transition-colors">
                     ➕
                   </button>
                 </div>
@@ -147,12 +147,12 @@
                 <div class="flex flex-col items-center">
                   <label class="text-[9px] text-gray-400 font-bold uppercase">Precio</label>
                   <input type="number" step="0.01" min="0" v-model.number="item.precio_venta"
-                    class="w-20 px-2 py-1 border rounded-lg text-center text-sm font-bold text-[#FF6B2B] focus:outline-none focus:border-[#FF6B2B]">
+                    class="w-20 px-2 py-1 border rounded-lg text-center text-sm font-bold text-brand focus:outline-none focus:border-brand">
                 </div>
                 <div class="flex flex-col items-center">
                   <label class="text-[9px] text-gray-400 font-bold uppercase">Cant.</label>
                   <input type="number" min="1" v-model.number="item.cantidad"
-                    class="w-16 px-2 py-1 border rounded-lg text-center text-sm focus:outline-none focus:border-[#FF6B2B]">
+                    class="w-16 px-2 py-1 border rounded-lg text-center text-sm focus:outline-none focus:border-brand">
                 </div>
                 <span class="text-sm font-bold w-24 text-right">
                   Bs. {{ (item.precio_venta * item.cantidad).toFixed(2) }}
@@ -164,13 +164,13 @@
           </div>
 
           <!-- Total del pedido -->
-          <div class="text-right font-black text-lg text-[#2A1A0A] mb-4">
+          <div class="text-right font-black text-lg text-ink mb-4">
             Total estimado: Bs. {{ itemsPedido.reduce((a, i) => a + i.precio_venta * i.cantidad, 0).toFixed(2) }}
           </div>
 
           <div class="flex gap-4">
             <button @click="guardarPedido" :disabled="guardando || !formPedido.cliente"
-              class="flex-1 bg-[#FF6B2B] hover:bg-[#E85510] text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50 text-base">
+              class="flex-1 bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50 text-base">
               {{ guardando ? '⏳ Guardando...' : '💾 Guardar Pedido' }}
             </button>
             <button @click="limpiarPedido"
@@ -212,7 +212,7 @@
       ══════════════════════════════════════════════ -->
       <div v-if="activeTab === 'pendientes'">
         <div class="flex justify-between items-center mb-6">
-          <h2 class="text-lg font-bold text-[#FF6B2B]">Pedidos Pendientes de Entrega</h2>
+          <h2 class="text-lg font-bold text-brand">Pedidos Pendientes de Entrega</h2>
           <button @click="cargarPendientes"
             class="text-sm bg-gray-100 hover:bg-gray-200 font-bold px-4 py-2 rounded-lg transition-colors">
             🔄 Actualizar
@@ -262,7 +262,7 @@
             <div class="flex items-center justify-between p-4 bg-gray-50 cursor-pointer"
               @click="togglePedido(pedido.id)">
               <div>
-                <div class="font-black text-[#FF6B2B]">{{ pedido.numero }}</div>
+                <div class="font-black text-brand">{{ pedido.numero }}</div>
                 <div class="text-sm font-bold text-gray-700">
                   {{ pedido.cliente }}
                   <span v-if="pedido.cliente_registrado" class="ml-1 text-[10px] bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded-full font-bold">VINCULADO</span>
@@ -299,7 +299,7 @@
                     <label class="block text-xs font-bold text-gray-600 mb-1">📝 Notas del pedido</label>
                     <input v-model="formEdicionPedido.notas" type="text"
                       placeholder="Ej: entregar el martes..."
-                      class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-sm">
+                      class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand text-sm">
                   </div>
 
                   <!-- Items editables -->
@@ -317,7 +317,7 @@
                         <div class="flex flex-col items-center">
                           <label class="text-[9px] text-gray-400 font-bold uppercase">Precio</label>
                           <input type="number" step="0.01" min="0" v-model.number="item.precio_venta"
-                            class="w-20 text-center border border-gray-200 rounded-lg py-1 text-sm font-bold text-[#FF6B2B] focus:outline-none focus:border-[#FF6B2B]">
+                            class="w-20 text-center border border-gray-200 rounded-lg py-1 text-sm font-bold text-brand focus:outline-none focus:border-brand">
                         </div>
                         <div class="flex items-center gap-2">
                           <button @click="item.cantidad = Math.max(1, item.cantidad - 1)"
@@ -325,7 +325,7 @@
                             −
                           </button>
                           <input type="number" min="1" v-model.number="item.cantidad"
-                            class="w-14 text-center border border-gray-200 rounded-lg py-1 text-sm font-bold focus:outline-none focus:border-[#FF6B2B]">
+                            class="w-14 text-center border border-gray-200 rounded-lg py-1 text-sm font-bold focus:outline-none focus:border-brand">
                           <button @click="item.cantidad++"
                             class="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-lg font-black text-gray-600 flex items-center justify-center transition-colors">
                             +
@@ -347,7 +347,7 @@
                     <div class="text-xs font-bold text-gray-600 uppercase mb-2">➕ Agregar producto</div>
                     <input v-model="busquedaEdicion" type="text"
                       placeholder="Buscar producto para agregar..."
-                      class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-sm mb-2">
+                      class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand text-sm mb-2">
                     <div v-if="productosParaEdicion.length > 0" class="space-y-2">
                       <div v-for="prod in productosParaEdicion" :key="prod.id"
                         class="p-2 border border-gray-200 rounded-lg bg-white">
@@ -358,7 +358,7 @@
                         <div v-else class="flex flex-wrap gap-1">
                           <button v-for="nivel in prod.niveles" :key="nivel.id"
                             @click="agregarProductoEdicion(prod, nivel)"
-                            class="text-[10px] bg-orange-50 hover:bg-orange-100 text-[#FF6B2B] font-bold px-2 py-1 rounded-lg border border-orange-200 capitalize">
+                            class="text-[10px] bg-brand-tint hover:bg-brand-soft text-brand font-bold px-2 py-1 rounded-lg border border-brand-line capitalize">
                             {{ nivelIcono(nivel.nivel) }} {{ nivel.nivel }} · Bs.{{ nivel.precio_venta.toFixed(2) }} (stock {{ nivel.stock }})
                           </button>
                         </div>
@@ -367,7 +367,7 @@
                   </div>
 
                   <!-- Total edición -->
-                  <div class="text-right font-black text-base text-[#2A1A0A] mb-4">
+                  <div class="text-right font-black text-base text-ink mb-4">
                     Total estimado: Bs. {{ totalEdicion.toFixed(2) }}
                   </div>
 
@@ -375,7 +375,7 @@
                   <div class="flex gap-3">
                     <button @click="guardarEdicionPedido(pedido.id)"
                       :disabled="guardandoEdicion || formEdicionPedido.items.length === 0"
-                      class="flex-1 bg-[#FF6B2B] hover:bg-[#E85510] text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50">
+                      class="flex-1 bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50">
                       {{ guardandoEdicion ? '⏳ Guardando...' : '💾 Guardar cambios' }}
                     </button>
                     <button @click="cancelarEdicion"
@@ -412,7 +412,7 @@
                     </tbody>
                   </table>
 
-                  <div class="text-right font-black text-lg text-[#2A1A0A] mb-4">
+                  <div class="text-right font-black text-lg text-ink mb-4">
                     Total: Bs. {{ totalPedido(detallesPedidos[pedido.id]).toFixed(2) }}
                   </div>
 
@@ -447,7 +447,7 @@
                       <div>
                         <label class="block text-xs font-bold text-gray-600 mb-1">Método de pago</label>
                         <select v-model="formEntrega.metodo_pago"
-                          class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-sm">
+                          class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand text-sm">
                           <option value="efectivo">💵 Efectivo</option>
                           <option value="qr">📱 QR / Transferencia</option>
                           <option value="tarjeta">💳 Tarjeta</option>
@@ -458,7 +458,7 @@
                           {{ esCreditoEntrega ? 'Monto que paga ahora' : 'Monto recibido' }}
                         </label>
                         <input type="number" v-model.number="formEntrega.monto_recibido" min="0" step="0.5"
-                          class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B] text-sm">
+                          class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand text-sm">
                         <p v-if="!esCreditoEntrega && formEntrega.metodo_pago === 'efectivo'" class="text-xs text-gray-400 mt-1">
                           Cambio: Bs. {{ Math.max(0, formEntrega.monto_recibido - totalPedido(detallesPedidos[pedido.id])).toFixed(2) }}
                         </p>
@@ -508,7 +508,7 @@
       ══════════════════════════════════════════════ -->
       <div v-if="activeTab === 'historial'">
         <div class="flex justify-between items-center mb-6">
-          <h2 class="text-lg font-bold text-[#FF6B2B]">📊 Mi Historial</h2>
+          <h2 class="text-lg font-bold text-brand">📊 Mi Historial</h2>
           <button @click="cargarHistorial"
             class="text-sm bg-gray-100 hover:bg-gray-200 font-bold px-4 py-2 rounded-lg transition-colors">
             🔄 Actualizar
@@ -517,19 +517,19 @@
 
         <!-- KPIs -->
         <div class="grid grid-cols-3 gap-4 mb-6">
-          <div class="bg-[#FFF9F6] rounded-2xl p-4 border border-[#FFE0CC] text-center">
+          <div class="bg-brand-bg rounded-2xl p-4 border border-brand-soft text-center">
             <div class="text-xs text-gray-400 uppercase font-bold mb-1">Total pedidos</div>
-            <div class="text-3xl font-black text-[#FF6B2B]">{{ historial.length }}</div>
+            <div class="text-3xl font-black text-brand">{{ historial.length }}</div>
           </div>
-          <div class="bg-[#FFF9F6] rounded-2xl p-4 border border-[#FFE0CC] text-center">
+          <div class="bg-brand-bg rounded-2xl p-4 border border-brand-soft text-center">
             <div class="text-xs text-gray-400 uppercase font-bold mb-1">Entregados</div>
             <div class="text-3xl font-black text-green-600">
               {{ historial.filter(p => p.estado === 'entregado').length }}
             </div>
           </div>
-          <div class="bg-[#FFF9F6] rounded-2xl p-4 border border-[#FFE0CC] text-center">
+          <div class="bg-brand-bg rounded-2xl p-4 border border-brand-soft text-center">
             <div class="text-xs text-gray-400 uppercase font-bold mb-1">Facturado</div>
-            <div class="text-2xl font-black text-[#FF6B2B]">
+            <div class="text-2xl font-black text-brand">
               Bs. {{ totalFacturado.toFixed(0) }}
             </div>
           </div>
@@ -541,8 +541,8 @@
             @click="filtroActivo = f.value"
             :class="['px-4 py-1.5 rounded-full text-xs font-bold transition-colors border',
               filtroActivo === f.value
-                ? 'bg-[#FF6B2B] text-white border-[#FF6B2B]'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-[#FF6B2B]']">
+                ? 'bg-brand text-white border-brand'
+                : 'bg-white text-gray-600 border-gray-200 hover:border-brand']">
             {{ f.label }} ({{ historial.filter(p => f.value === 'todos' || p.estado === f.value).length }})
           </button>
         </div>
@@ -572,7 +572,7 @@
                   {{ pedido.estado === 'entregado' ? '✅' : pedido.estado === 'cancelado' ? '❌' : '⏳' }}
                 </div>
                 <div>
-                  <div class="font-black text-[#FF6B2B] text-sm">{{ pedido.numero }}</div>
+                  <div class="font-black text-brand text-sm">{{ pedido.numero }}</div>
                   <div class="font-bold text-gray-800">{{ pedido.cliente }}</div>
                   <div class="text-xs text-gray-400">{{ formatoFecha(pedido.fecha) }}</div>
                 </div>
@@ -627,7 +627,7 @@
               <!-- Detalle items -->
               <div v-if="!detallesHistorial[pedido.id]" class="text-center py-3">
                 <button @click="cargarDetalleHistorial(pedido.id)"
-                  class="text-sm text-[#FF6B2B] font-bold hover:underline">
+                  class="text-sm text-brand font-bold hover:underline">
                   Ver productos del pedido →
                 </button>
               </div>
@@ -652,7 +652,7 @@
               <!-- Botones PDF según estado -->
               <div class="flex gap-3 mt-4">
                 <button @click="pedidosService.descargarPDF(pedido.id)"
-                  class="flex-1 bg-white border border-[#FFE0CC] text-[#FF6B2B] font-bold py-2 rounded-xl hover:bg-orange-50 transition-colors text-sm">
+                  class="flex-1 bg-white border border-brand-soft text-brand font-bold py-2 rounded-xl hover:bg-brand-tint transition-colors text-sm">
                   📋 Nota Preventa
                 </button>
 

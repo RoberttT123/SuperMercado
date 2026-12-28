@@ -1,15 +1,15 @@
 <template>
   <div class="p-4 md:p-8 md:pl-10 max-w-full">
-    <div class="mb-6 border-b border-[#FFE0CC] pb-4">
-      <h1 class="text-3xl font-black text-[#FF6B2B] mb-1">🕑 Historial de movimientos</h1>
+    <div class="mb-6 border-b border-brand-soft pb-4">
+      <h1 class="text-3xl font-black text-brand mb-1">🕑 Historial de movimientos</h1>
       <p class="text-gray-500 text-sm">Quién agregó productos, cambió precios o movió stock, y cuándo. Solo lo ve el administrador.</p>
     </div>
 
     <!-- Filtros -->
-    <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#FFE0CC] mb-6 flex flex-wrap gap-4 items-end">
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-brand-soft mb-6 flex flex-wrap gap-4 items-end">
       <div class="w-full sm:w-48">
         <label class="block text-sm font-bold text-gray-700 mb-1">📅 Período</label>
-        <select v-model="periodo" @change="cargar" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+        <select v-model="periodo" @change="cargar" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           <option v-for="p in PERIODOS" :key="p" :value="p">{{ p }}</option>
         </select>
       </div>
@@ -17,17 +17,17 @@
       <template v-if="periodo === 'Rango personalizado'">
         <div>
           <label class="block text-sm font-bold text-gray-700 mb-1">Desde</label>
-          <input type="date" v-model="fechaDesde" @change="cargar" class="px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+          <input type="date" v-model="fechaDesde" @change="cargar" class="px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
         </div>
         <div>
           <label class="block text-sm font-bold text-gray-700 mb-1">Hasta</label>
-          <input type="date" v-model="fechaHasta" @change="cargar" class="px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+          <input type="date" v-model="fechaHasta" @change="cargar" class="px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
         </div>
       </template>
 
       <div class="w-full sm:w-56">
         <label class="block text-sm font-bold text-gray-700 mb-1">👤 Usuario</label>
-        <select v-model="filtroUsuario" @change="cargar" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+        <select v-model="filtroUsuario" @change="cargar" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           <option value="">Todos</option>
           <option v-for="u in usuarios" :key="u.username" :value="u.username">{{ u.username }} ({{ u.role }})</option>
         </select>
@@ -35,7 +35,7 @@
 
       <div class="w-full sm:w-52">
         <label class="block text-sm font-bold text-gray-700 mb-1">🔎 Tipo de movimiento</label>
-        <select v-model="filtroTipo" @change="cargar" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#FF6B2B]">
+        <select v-model="filtroTipo" @change="cargar" class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand">
           <option value="">Todos</option>
           <optgroup v-for="g in GRUPOS_TIPO" :key="g.grupo" :label="g.grupo">
             <option v-for="t in g.tipos" :key="t" :value="t">{{ TIPOS[t].texto }}</option>
@@ -61,21 +61,21 @@
 
     <!-- Resumen -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-      <div class="bg-white rounded-xl p-4 border border-[#FFE0CC] shadow-sm">
+      <div class="bg-white rounded-xl p-4 border border-brand-soft shadow-sm">
         <div class="text-xs md:text-sm font-bold text-gray-400 uppercase">🧾 Movimientos</div>
-        <div class="text-3xl font-black text-[#FF6B2B] mt-1">{{ total }}</div>
+        <div class="text-3xl font-black text-brand mt-1">{{ total }}</div>
       </div>
-      <div class="bg-white rounded-xl p-4 border border-[#FFE0CC] shadow-sm">
+      <div class="bg-white rounded-xl p-4 border border-brand-soft shadow-sm">
         <div class="text-xs md:text-sm font-bold text-gray-400 uppercase">➕ Productos nuevos</div>
-        <div class="text-3xl font-black text-[#FF6B2B] mt-1">{{ contar('producto_creado', 'nivel_agregado') }}</div>
+        <div class="text-3xl font-black text-brand mt-1">{{ contar('producto_creado', 'nivel_agregado') }}</div>
       </div>
-      <div class="bg-white rounded-xl p-4 border border-[#FFE0CC] shadow-sm">
+      <div class="bg-white rounded-xl p-4 border border-brand-soft shadow-sm">
         <div class="text-xs md:text-sm font-bold text-gray-400 uppercase">🏷️ Cambios de precio</div>
-        <div class="text-3xl font-black text-[#FF6B2B] mt-1">{{ contar('precio_editado') }}</div>
+        <div class="text-3xl font-black text-brand mt-1">{{ contar('precio_editado') }}</div>
       </div>
-      <div class="bg-white rounded-xl p-4 border border-[#FFE0CC] shadow-sm">
+      <div class="bg-white rounded-xl p-4 border border-brand-soft shadow-sm">
         <div class="text-xs md:text-sm font-bold text-gray-400 uppercase">📦 Cambios de stock</div>
-        <div class="text-3xl font-black text-[#FF6B2B] mt-1">{{ contar('stock_editado', 'stock_ajustado') }}</div>
+        <div class="text-3xl font-black text-brand mt-1">{{ contar('stock_editado', 'stock_ajustado') }}</div>
       </div>
     </div>
 
@@ -85,14 +85,14 @@
       <button v-for="u in porUsuario" :key="u.usuario" @click="alternarUsuario(u.usuario)"
         :class="['text-xs font-bold px-3 py-1.5 rounded-full border transition-colors',
           filtroUsuario === u.usuario
-            ? 'bg-[#FF6B2B] text-white border-[#FF6B2B]'
-            : 'bg-white text-gray-700 border-[#FFD0B8] hover:border-[#FF6B2B]']">
+            ? 'bg-brand text-white border-brand'
+            : 'bg-white text-gray-700 border-brand-line hover:border-brand']">
         {{ u.usuario }} · {{ u.cantidad }}
       </button>
     </div>
 
     <!-- Tabla -->
-    <div class="bg-white rounded-2xl border border-[#FFE0CC] shadow-sm p-4 md:p-6">
+    <div class="bg-white rounded-2xl border border-brand-soft shadow-sm p-4 md:p-6">
       <div class="flex flex-wrap justify-between items-baseline gap-2 mb-4">
         <h2 class="text-lg font-bold text-gray-700">📋 Detalle</h2>
         <span v-if="total > movimientos.length" class="text-xs text-gray-500">
@@ -118,7 +118,7 @@
             <tr v-else-if="movimientos.length === 0">
               <td colspan="5" class="py-8 text-center text-gray-400 text-sm">No hay movimientos con estos filtros.</td>
             </tr>
-            <tr v-for="m in movimientos" :key="m.id" class="align-top hover:bg-orange-50 transition-colors">
+            <tr v-for="m in movimientos" :key="m.id" class="align-top hover:bg-brand-tint transition-colors">
               <td class="py-3 pr-4 text-sm whitespace-nowrap">
                 <div class="font-bold text-gray-800">{{ formatoHora(m.fecha) }}</div>
                 <div class="text-xs text-gray-500">{{ formatoFecha(m.fecha) }}</div>
@@ -150,8 +150,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import historialService from '@/services/historialService'
+import { useNegocioStore } from '@/stores/negocioStore'
+
+const negocioStore = useNegocioStore()
 
 const PERIODOS = ['Hoy', 'Ayer', 'Últimos 7 días', 'Últimos 30 días', 'Este mes', 'Rango personalizado']
 
@@ -166,15 +169,25 @@ const TIPOS = {
   stock_ajustado:    { texto: 'Ajuste de stock',   clase: 'bg-blue-50 text-blue-700 border-blue-200' },
   compra_registrada: { texto: 'Compra registrada', clase: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
   venta_anulada:     { texto: 'Venta anulada',     clase: 'bg-red-50 text-red-700 border-red-200' },
+  promocion_creada:    { texto: 'Promoción creada',    clase: 'bg-green-50 text-green-700 border-green-200' },
+  promocion_editada:   { texto: 'Promoción editada',   clase: 'bg-gray-100 text-gray-700 border-gray-200' },
+  promocion_pausada:   { texto: 'Promoción pausada',   clase: 'bg-amber-50 text-amber-700 border-amber-200' },
+  promocion_activada:  { texto: 'Promoción activada',  clase: 'bg-green-50 text-green-700 border-green-200' },
+  promocion_eliminada: { texto: 'Promoción eliminada', clase: 'bg-red-50 text-red-700 border-red-200' },
 }
 const TIPO_DESCONOCIDO = { texto: 'Otro', clase: 'bg-gray-100 text-gray-700 border-gray-200' }
 
-const GRUPOS_TIPO = [
+const TODOS_LOS_GRUPOS = [
   { grupo: 'Productos', tipos: ['producto_creado', 'nivel_agregado', 'producto_editado', 'nivel_editado', 'nivel_eliminado'] },
   { grupo: 'Precios', tipos: ['precio_editado'] },
   { grupo: 'Stock', tipos: ['stock_editado', 'stock_ajustado', 'compra_registrada'] },
   { grupo: 'Ventas', tipos: ['venta_anulada'] },
+  { grupo: 'Promociones', tipos: ['promocion_creada', 'promocion_editada', 'promocion_pausada', 'promocion_activada', 'promocion_eliminada'] },
 ]
+// El grupo de promociones solo aparece en los negocios que las tienen (el supermercado no las usa)
+const GRUPOS_TIPO = computed(() =>
+  TODOS_LOS_GRUPOS.filter((g) => g.grupo !== 'Promociones' || negocioStore.funcion('promociones'))
+)
 
 const periodo = ref('Últimos 7 días')
 const fechaDesde = ref('')

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
 from app.supabase_client import supabase
+from app.negocios import textos_pdf, nombre_negocio
 from app.core.historial import TABLA, ETIQUETAS
 from app.core.fechas import ZONA_BOLIVIA, a_bolivia, limites_utc
 from app.core.auth import solo, ADMIN
@@ -18,7 +19,7 @@ LIMITE_PANTALLA = 1000   # filas que se muestran en la tabla (el Excel trae todo
 PAGINA = 1000            # Supabase devuelve como máximo 1000 filas por consulta
 MAXIMO = 20000           # tope de seguridad para el Excel
 
-MODULOS = {"inventario": "Inventario", "compras": "Compras", "ventas": "Ventas"}
+MODULOS = {"inventario": "Inventario", "compras": "Compras", "ventas": "Ventas", "promociones": "Promociones"}
 
 
 def _consultar(inicio: date, fin: date, usuario: Optional[str], accion: Optional[str]) -> list:
@@ -80,7 +81,7 @@ def exportar_excel(inicio: date, fin: date, usuario: Optional[str] = None, accio
     if fin < inicio:
         inicio, fin = fin, inicio
 
-    naranja = PatternFill(start_color="FF6B2B", end_color="FF6B2B", fill_type="solid")
+    naranja = PatternFill(start_color=textos_pdf()["excel_principal"], end_color=textos_pdf()["excel_principal"], fill_type="solid")
     blanco_negrita = Font(bold=True, color="FFFFFF")
     arriba = Alignment(vertical="top", wrap_text=True)
 
@@ -89,8 +90,8 @@ def exportar_excel(inicio: date, fin: date, usuario: Optional[str] = None, accio
     # ── Hoja 1: detalle ──
     ws = wb.active
     ws.title = "Historial"
-    ws.append(["Historial de movimientos — Almacen Cori"])
-    ws["A1"].font = Font(bold=True, size=14, color="E85510")
+    ws.append([f"Historial de movimientos — {nombre_negocio()}"])
+    ws["A1"].font = Font(bold=True, size=14, color=textos_pdf()["excel_titulo"])
     ahora = datetime.now(timezone.utc).astimezone(ZONA_BOLIVIA)
     ws.append([
         f"Período: {inicio:%d/%m/%Y} al {fin:%d/%m/%Y}  ·  "

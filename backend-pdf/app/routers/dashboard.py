@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from app.supabase_client import supabase
 from datetime import timedelta
 from app.core.fechas import hoy_bolivia, dia_bolivia, limites_utc, etiqueta_dia
+from app.core import clientes_venta
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -25,7 +26,7 @@ def get_resumen():
     inicio_mes = hoy.replace(day=1)
 
     # 1. Ventas desde el inicio del mes (o desde ayer, si hoy es día 1) — cubre hoy, ayer y mes en memoria
-    ventas = _ventas_entre(min(inicio_mes, ayer), hoy)
+    ventas = _ventas_entre(min(inicio_mes, ayer), hoy, campos="id, total, fecha, descuento")
     ventas_mes = [v for v in ventas if v["_dia"] >= inicio_mes]
     ventas_hoy = [v for v in ventas if v["_dia"] == hoy]
     ventas_ayer = [v for v in ventas if v["_dia"] == ayer]
@@ -40,6 +41,10 @@ def get_resumen():
             .in_("venta_id", venta_ids_mes).execute().data
 
         ganancia_neta = sum(d["subtotal"] - (d.get("precio_compra", 0) * d["cantidad"]) for d in detalles)
+        # El descuento escrito a mano en la caja no está en las líneas de cada producto: se resta aparte
+        descuentos_mes = sum(v.get("descuento") or 0 for v in ventas_mes)
+        if descuentos_mes:
+            ganancia_neta = round(ganancia_neta - descuentos_mes, 2)
 
         agrupado = {}
         for d in detalles:
@@ -129,13 +134,7 @@ def get_ultimas_ventas():
         .order("fecha", desc=True)\
         .limit(5).execute()
 
-    ventas = []
-    for v in result.data:
-        row = {**v}
-        row["cliente_nombre"] = (v.get("clientes") or {}).get("nombre")
-        row.pop("clientes", None)
-        ventas.append(row)
-    return ventas
+    return clientes_venta.poner_nombres([{**v} for v in result.data])
 
 
 @router.get("/stock-critico")

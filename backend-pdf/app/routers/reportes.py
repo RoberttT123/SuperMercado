@@ -1,8 +1,13 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
+from postgrest.exceptions import APIError
 from app.supabase_client import supabase
+from app.negocios import textos_pdf, funcion_activa, negocio_activo
 from datetime import datetime, date
 from app.core.fechas import desde_utc, hasta_utc, dia_bolivia
+from app.core import consultas
+from app.core import clientes_venta
+from app import lotes
 import io
 
 router = APIRouter(prefix="/reportes", tags=["Reportes"])
@@ -62,13 +67,24 @@ def lista_ventas(inicio: str, fin: str):
         .order("fecha", desc=True)\
         .execute()
 
-    ventas = []
-    for v in result.data:
-        row = {**v}
-        row["cliente_nombre"] = (v.get("clientes") or {}).get("nombre")
-        row.pop("clientes", None)
-        ventas.append(row)
+    ventas = [{**v} for v in result.data]
+    # Nombre de la persona: el cliente registrado o, si la venta salió de un pedido, el nombre que escribió el vendedor
+    clientes_venta.poner_nombres(ventas)
+    # Cuánto costó lo que se vendió (precio de compra de cada producto vendido, no el del producto de hoy)
+    costos = _costo_por_venta([v["id"] for v in ventas])
+    for v in ventas:
+        v["costo_total"] = costos.get(v["id"], 0)
     return ventas
+
+
+def _costo_por_venta(venta_ids) -> dict:
+    """{venta_id: suma de precio de compra × cantidad de sus líneas}"""
+    if not venta_ids:
+        return {}
+    costos = {}
+    for d in consultas.detalles_de_ventas(venta_ids, "venta_id, cantidad, precio_compra"):
+        costos[d["venta_id"]] = costos.get(d["venta_id"], 0) + (d.get("precio_compra") or 0) * (d.get("cantidad") or 0)
+    return {k: round(v, 2) for k, v in costos.items()}
 
 
 @router.get("/ventas/top-productos")
@@ -93,14 +109,20 @@ def top_productos(inicio: str, fin: str):
                 "nombre": prod.get("nombre", "Desconocido"),
                 "unidades": 0,
                 "ingresos": 0,
+                "costo": 0,
                 "ganancia": 0
             }
         agrupado[pid]["unidades"] += d["cantidad"]
         agrupado[pid]["ingresos"] += d["subtotal"]
-        costo = d.get("precio_compra", 0) * d["cantidad"]
+        # Cada línea trae el precio de la compra de la que salió (puede haber varias compras del mismo producto)
+        costo = (d.get("precio_compra") or 0) * d["cantidad"]
+        agrupado[pid]["costo"] += costo
         agrupado[pid]["ganancia"] += d["subtotal"] - costo
 
     resultado = sorted(agrupado.values(), key=lambda x: x["unidades"], reverse=True)
+    for fila in resultado:
+        fila["costo"] = round(fila["costo"], 2)
+        fila["ganancia"] = round(fila["ganancia"], 2)
     return resultado[:20]
 
 
@@ -140,10 +162,77 @@ def rentabilidad(inicio: str, fin: str):
         .execute()
 
     ganancia = sum(
-        d["subtotal"] - (d.get("precio_compra", 0) * d["cantidad"])
+        d["subtotal"] - ((d.get("precio_compra") or 0) * d["cantidad"])
         for d in detalles.data
     )
-    return {"ganancia_neta": ganancia}
+    # El descuento que se escribe a mano en la caja no está en las líneas de cada producto: se resta aparte,
+    # porque ese dinero no entró (si no, la utilidad saldría más alta de lo real).
+    descuentos = sum(v.get("descuento") or 0 for v in ventas.data)
+    return {"ganancia_neta": round(ganancia - descuentos, 2) if descuentos else ganancia}
+
+
+@router.get("/promociones")
+def reporte_promociones(inicio: str, fin: str):
+    """Cuánto se vendió con promociones, cuánto se regaló y cuánto costó, por promoción."""
+    if not funcion_activa(negocio_activo(), "promociones"):
+        raise HTTPException(status_code=403, detail="Las promociones no están activas en este negocio")
+
+    vacio = {"instalado": True, "resumen": {
+        "ventas_totales": 0, "ventas_con_promo": 0, "ahorro_clientes": 0, "descuentos": 0, "regalos_valor": 0,
+        "regalos_unidades": 0, "regalos_costo": 0, "vendido": 0, "ganancia": 0}, "promociones": []}
+    ventas = consultas.ventas_completadas(inicio, fin, "id")
+    if not ventas:
+        return vacio
+    try:
+        lineas = consultas.detalles_de_ventas(
+            [v["id"] for v in ventas],
+            "venta_id, promocion_id, promocion_nombre, cantidad, precio_compra, subtotal, descuento_promo, es_regalo")
+    except APIError as e:
+        if e.code in ("42703", "PGRST204"):      # todavía no existen las columnas de promoción
+            return {**vacio, "instalado": False}
+        raise
+
+    por_promo, ventas_con_promo = {}, set()
+    for d in lineas:
+        if not d.get("promocion_nombre"):
+            continue
+        clave = d["promocion_id"] if d.get("promocion_id") is not None else f"n:{d['promocion_nombre']}"
+        p = por_promo.setdefault(clave, {
+            "promocion_id": d.get("promocion_id"), "nombre": d["promocion_nombre"], "eliminada": d.get("promocion_id") is None,
+            "_ventas": set(), "unidades": 0, "descuento": 0.0, "regalos_unidades": 0, "regalos_valor": 0.0,
+            "regalos_costo": 0.0, "vendido": 0.0, "costo": 0.0})
+        p["_ventas"].add(d["venta_id"])
+        ventas_con_promo.add(d["venta_id"])
+        costo = float(d.get("precio_compra") or 0) * d["cantidad"]
+        p["costo"] += costo
+        if d.get("es_regalo"):
+            p["regalos_unidades"] += d["cantidad"]
+            p["regalos_valor"] += float(d.get("descuento_promo") or 0)
+            p["regalos_costo"] += costo
+        else:
+            p["unidades"] += d["cantidad"]
+            p["descuento"] += float(d.get("descuento_promo") or 0)
+            p["vendido"] += float(d.get("subtotal") or 0)
+
+    promociones = []
+    for p in por_promo.values():
+        p["ventas"] = len(p.pop("_ventas"))
+        p["ahorro_clientes"] = p["descuento"] + p["regalos_valor"]
+        p["ganancia"] = p["vendido"] - p["costo"]      # lo vendido menos el costo de todo lo entregado (regalos incluidos)
+        promociones.append({k: (round(v, 2) if isinstance(v, float) else v) for k, v in p.items()})
+    promociones.sort(key=lambda p: (-p["ventas"], p["nombre"]))
+
+    suma = lambda campo: round(sum(p[campo] for p in por_promo.values()), 2)
+    return {
+        "instalado": True,
+        "resumen": {
+            "ventas_totales": len(ventas), "ventas_con_promo": len(ventas_con_promo),
+            "ahorro_clientes": round(suma("descuento") + suma("regalos_valor"), 2), "descuentos": suma("descuento"),
+            "regalos_valor": suma("regalos_valor"), "regalos_unidades": sum(p["regalos_unidades"] for p in por_promo.values()),
+            "regalos_costo": suma("regalos_costo"), "vendido": suma("vendido"), "ganancia": suma("ganancia"),
+        },
+        "promociones": promociones,
+    }
 
 
 @router.get("/compras/lista")
@@ -215,7 +304,7 @@ def exportar_excel(inicio: str, fin: str):
         .execute().data
 
     wb = Workbook()
-    encabezado_fill = PatternFill(start_color="FF6B2B", end_color="FF6B2B", fill_type="solid")
+    encabezado_fill = PatternFill(start_color=textos_pdf()["excel_principal"], end_color=textos_pdf()["excel_principal"], fill_type="solid")
     encabezado_font = Font(bold=True, color="FFFFFF")
 
     def escribir_encabezados(ws, encabezados):
@@ -233,35 +322,48 @@ def exportar_excel(inicio: str, fin: str):
     ws1 = wb.active
     assert ws1 is not None
     ws1.title = "Ventas"
-    escribir_encabezados(ws1, ["N° Venta", "Fecha", "Cliente", "Crédito", "Método", "Subtotal", "Descuento", "Total", "Estado"])
+    escribir_encabezados(ws1, ["N° Venta", "Fecha", "Cliente", "Crédito", "Método", "Subtotal", "Descuento", "Total", "Costo compra", "Estado"])
+    clientes_venta.poner_nombres(ventas_data)
+    costo_de_venta = {}
+    for d in detalles_ventas_data:
+        costo_de_venta[d["venta_id"]] = costo_de_venta.get(d["venta_id"], 0) + (d.get("precio_compra") or 0) * (d.get("cantidad") or 0)
     for v in ventas_data:
-        cliente_nombre = (v.get("clientes") or {}).get("nombre") or "Consumidor final"
         metodo_mostrar = "Crédito" if v.get("es_credito") else v.get("metodo_pago")
         ws1.append([
-            v["numero_venta"], dia_bolivia(v["fecha"]) or "", cliente_nombre,
+            v["numero_venta"], dia_bolivia(v["fecha"]) or "", v.get("cliente_nombre") or clientes_venta.SIN_CLIENTE,
             "Sí" if v.get("es_credito") else "No",
-            metodo_mostrar, v.get("subtotal"), v.get("descuento"), v["total"], v.get("estado")
+            metodo_mostrar, v.get("subtotal"), v.get("descuento"), v["total"],
+            round(costo_de_venta.get(v["id"], 0), 2), v.get("estado")
         ])
     autoajustar(ws1)
 
     # Hoja 2: Detalle de ventas
     ws2 = wb.create_sheet("Detalle Ventas")
-    escribir_encabezados(ws2, ["N° Venta", "Producto", "Nivel", "Cantidad", "Precio Unitario", "Subtotal"])
+    con_promos = funcion_activa(negocio_activo(), "promociones")
+    con_lotes = any(d.get("lote_id") for d in detalles_ventas_data)
+    fechas_lote = lotes.fechas_de_lotes(d.get("lote_id") for d in detalles_ventas_data) if con_lotes else {}
+    escribir_encabezados(ws2, ["N° Venta", "Producto", "Nivel", "Cantidad", "Precio Unitario", "Precio Compra", "Subtotal", "Costo Total", "Ganancia"]
+                         + (["Fecha de la compra"] if con_lotes else [])
+                         + (["Promoción", "Ahorro promo", "Regalo"] if con_promos else []))
     for d in detalles_ventas_data:
         venta_info = d.get("ventas") or {}
         prod = d.get("productos") or {}
         nivel = d.get("producto_niveles") or {}
+        costo = round((d.get("precio_compra") or 0) * d["cantidad"], 2)
         ws2.append([
             venta_info.get("numero_venta"), prod.get("nombre"), nivel.get("nivel"),
-            d["cantidad"], d["precio_unitario"], d["subtotal"]
-        ])
+            d["cantidad"], d["precio_unitario"], d.get("precio_compra") or 0, d["subtotal"],
+            costo, round(d["subtotal"] - costo, 2)
+        ] + ([dia_bolivia(fechas_lote.get(d.get("lote_id"))) or ""] if con_lotes else [])
+          + ([d.get("promocion_nombre") or "", d.get("descuento_promo") or 0, "Sí" if d.get("es_regalo") else ""]
+             if con_promos else []))
     autoajustar(ws2)
 
     # Hoja 3: Top productos
     ws3 = wb.create_sheet("Top Productos")
-    escribir_encabezados(ws3, ["Código", "Producto", "Unidades", "Ingresos", "Ganancia"])
+    escribir_encabezados(ws3, ["Código", "Producto", "Unidades", "Ingresos", "Costo Compra", "Ganancia"])
     for p in top:
-        ws3.append([p["codigo"], p["nombre"], p["unidades"], p["ingresos"], p["ganancia"]])
+        ws3.append([p["codigo"], p["nombre"], p["unidades"], p["ingresos"], p["costo"], p["ganancia"]])
     autoajustar(ws3)
 
     # Hoja 4: Inventario actual (todos los niveles)

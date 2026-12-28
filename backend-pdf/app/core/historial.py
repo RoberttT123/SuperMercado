@@ -26,6 +26,11 @@ ETIQUETAS = {
     "stock_ajustado": "Ajuste de stock",
     "compra_registrada": "Compra registrada",
     "venta_anulada": "Venta anulada",
+    "promocion_creada": "Promoción creada",
+    "promocion_editada": "Promoción editada",
+    "promocion_pausada": "Promoción pausada",
+    "promocion_activada": "Promoción activada",
+    "promocion_eliminada": "Promoción eliminada",
 }
 
 

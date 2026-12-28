@@ -36,6 +36,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      localStorage.removeItem('negocioConfig');
       // ✅ Usa router — funciona con hash y history mode
       if (router.currentRoute.value.name !== 'login') {
         // El login muestra este aviso para que la persona sepa por qué volvió ahí

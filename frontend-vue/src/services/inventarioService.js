@@ -36,6 +36,11 @@ const inventarioService = {
   async registrarCompra(items, notas, proveedor_id = null) {
     const res = await api.post('/inventario/compras', { items, notas, proveedor_id });
     return res.data;
+  },
+  // Últimas compras de un nivel (fecha, precio de compra, cantidad y cuántas quedan). { activo, compras }
+  async getComprasDelNivel(nivelId, limite = 6) {
+    const res = await api.get(`/inventario/niveles/${nivelId}/compras`, { params: { limite } });
+    return res.data;
   }
 };
 

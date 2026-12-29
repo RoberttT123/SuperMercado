@@ -58,7 +58,7 @@
           </div>
 
           <div v-if="metodoBusqueda === 'codigo'" class="flex gap-3">
-            <input type="text" v-model="codigoInput" @keyup.enter="escanearCodigo" ref="inputCodigo"
+            <input type="text" v-model="codigoInput" @keyup.enter="escanearCodigo" @keydown.esc="limpiarBusqueda" ref="inputCodigo"
               placeholder="Escanea o escribe el código..."
               class="flex-1 px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand" autofocus />
             <input type="number" v-model.number="cantidadScan" min="1"
@@ -66,7 +66,7 @@
           </div>
 
           <div v-if="metodoBusqueda === 'nombre'">
-            <input type="text" v-model="nombreBusq" ref="inputNombre" placeholder="Escribe el nombre... aparece solo"
+            <input type="text" v-model="nombreBusq" @keydown.esc="limpiarBusqueda" ref="inputNombre" placeholder="Escribe el nombre... aparece solo"
               class="w-full px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-brand" autofocus />
           </div>
 
@@ -76,8 +76,21 @@
 
           <div v-if="buscando" class="mt-2 text-center text-sm text-gray-500">🔍 Buscando...</div>
 
-          <div v-if="resultadosBusqueda.length > 0"
-            class="mt-2 border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+          <!-- La lista se queda a la vista al agregar un producto, para seguir agregando los demás de la misma búsqueda -->
+          <div v-if="resultadosBusqueda.length > 0" class="mt-3" data-testid="resultados-busqueda">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1.5 text-xs text-gray-500">
+              <span data-testid="resumen-resultados">
+                {{ resultadosBusqueda.length }} {{ resultadosBusqueda.length === 1 ? 'producto encontrado' : 'productos encontrados' }}
+                <span v-if="resultadosBusqueda.length >= 10"> · se muestran hasta 10: escribe un poco más para afinar</span>
+              </span>
+              <button type="button" @click="limpiarBusqueda" data-testid="limpiar-busqueda" title="Borra lo escrito y esta lista (tecla Esc)"
+                class="shrink-0 font-bold text-gray-500 hover:text-red-600 transition-colors">
+                ✖ Limpiar búsqueda
+              </button>
+            </div>
+          <div data-testid="lista-resultados"
+            class="border border-gray-200 rounded-xl overflow-y-auto overflow-x-hidden max-h-[60vh] shadow-sm transition-opacity"
+            :class="resultadosViejos ? 'opacity-50 pointer-events-none' : ''">
             <div v-for="prod in resultadosBusqueda" :key="prod.id"
               class="p-3 border-b border-gray-100 last:border-0 hover:bg-brand-tint/50 transition-colors">
 
@@ -91,14 +104,18 @@
               </div>
 
               <div v-else class="space-y-2">
-                <div v-for="nivel in prod.niveles" :key="nivel.id" class="bg-gray-50 rounded-lg p-2">
-                  <div class="flex items-center justify-between gap-2">
+                <div v-for="nivel in prod.niveles" :key="nivel.id" class="rounded-lg p-2"
+                  :class="llevoDelNivel(nivel) > 0 ? 'bg-brand-tint ring-1 ring-brand-line' : 'bg-gray-50'">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                       <span class="text-lg">{{ nivelIcono(nivel.nivel) }}</span>
                       <div class="leading-tight">
                         <div class="font-bold text-sm capitalize">{{ nivel.nivel }} · Bs. {{ nivel.precio_venta.toFixed(2) }}</div>
                         <div class="text-xs" :class="nivel.stock > nivel.stock_minimo ? 'text-green-600' : nivel.stock > 0 ? 'text-yellow-600' : 'text-red-500'">
                           Stock: {{ nivel.stock }}
+                        </div>
+                        <div v-if="llevoDelNivel(nivel) > 0" data-testid="en-carrito" class="text-xs font-bold text-brand-dark">
+                          🛒 En el carrito: {{ llevoDelNivel(nivel) }}
                         </div>
                       </div>
                     </div>
@@ -126,11 +143,12 @@
                     <div v-else class="text-[10px] text-amber-800">«➕ Agregar» (arriba) vende primero lo más antiguo. «De esta compra» vende de esa compra en concreto.</div>
                   </div>
                   <div v-for="capa in nivel.lotes" :key="capa.lote_id" :data-lote="capa.lote_id"
-                    class="flex items-center justify-between gap-2 py-1 border-t border-amber-100 first:border-0">
+                    class="flex flex-wrap items-center justify-between gap-2 py-1 border-t border-amber-100 first:border-0">
                     <div class="text-xs leading-tight">
                       <span class="font-bold text-gray-800">{{ capa.es_base ? 'Stock anterior' : formatoDia(capa.fecha) }}</span>
                       <span class="text-gray-500"> · compra </span><span class="font-bold text-brand-dark">Bs. {{ capa.precio_compra.toFixed(2) }}</span>
                       <span class="text-gray-500"> · quedan {{ capa.disponible }}</span>
+                      <span v-if="llevoDeCompra(nivel, capa) > 0" class="font-bold text-brand-dark"> · en el carrito {{ llevoDeCompra(nivel, capa) }}</span>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
                       <input type="number" min="1" :max="capa.disponible" v-model.number="cantidadLote[claveLote(nivel, capa)]"
@@ -144,6 +162,7 @@
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </div>
 
@@ -524,6 +543,7 @@ const codigoInput = ref('')
 const cantidadScan = ref(1)
 const nombreBusq = ref('')
 const resultadosBusqueda = ref([])
+const terminoMostrado = ref('')   // lo que se buscó para la lista que se ve ahora
 const buscando = ref(false)
 const errorBusqueda = ref('')
 const cantidadChip = ref({})
@@ -533,6 +553,14 @@ const inputNombre = ref(null)
 const inputCantidadEleccion = ref(null)
 // Ventana «¿de cuál compra vendes?»: { producto, nivel, cantidad, clave: 'auto' | id de la compra, error }
 const eleccion = ref(null)
+
+// Mientras se escribe otra cosa y llegan los resultados nuevos, la lista de antes se ve apagada y no se puede tocar
+// (así no se agrega por error un producto de la búsqueda anterior).
+const resultadosViejos = computed(() => {
+  const escrito = nombreBusq.value.trim()
+  return metodoBusqueda.value === 'nombre' && resultadosBusqueda.value.length > 0
+    && escrito.length >= 2 && escrito !== terminoMostrado.value
+})
 
 const carrito = ref([])
 const descuento = ref(0)
@@ -767,11 +795,13 @@ const ejecutarBusqueda = async (fn, term) => {
   try {
     const resultados = await fn(term)
     resultadosBusqueda.value = resultados
+    terminoMostrado.value = term
     resultados.forEach(prepararNiveles)
     if (resultados.length === 0) {
       errorBusqueda.value = `No se encontró ningún producto con "${term}"`
     }
   } catch (e) {
+    resultadosBusqueda.value = []
     errorBusqueda.value = 'Error al buscar producto'
     console.error(e)
   } finally {
@@ -816,6 +846,38 @@ const escanearCodigo = async () => {
   } finally {
     buscando.value = false
   }
+}
+
+// Borra lo escrito, la lista y los avisos de la búsqueda (sin mover el cursor)
+const reiniciarBusqueda = () => {
+  clearTimeout(debounceTimer)
+  nombreBusq.value = ''
+  codigoInput.value = ''
+  cantidadScan.value = 1
+  resultadosBusqueda.value = []
+  terminoMostrado.value = ''
+  errorBusqueda.value = ''
+}
+
+// En el celular y la tablet no se manda el cursor al buscador: abriría el teclado de la pantalla encima de la lista
+const esTactil = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
+
+// El cursor vuelve al buscador con lo escrito seleccionado: escribir reemplaza la búsqueda anterior,
+// el escáner sigue funcionando y un Enter suelto no vuelve a tocar el botón «➕ Agregar» que acaba de usarse.
+const volverAlBuscador = () => {
+  if (esTactil()) return
+  nextTick(() => {
+    const campo = metodoBusqueda.value === 'codigo' ? inputCodigo.value : inputNombre.value
+    if (!campo) return
+    campo.focus({ preventScroll: true })
+    campo.select()
+  })
+}
+
+// Botón «✖ Limpiar búsqueda» y tecla Esc
+const limpiarBusqueda = () => {
+  reiniciarBusqueda()
+  volverAlBuscador()
 }
 
 // Cantidad inicial (1) de cada nivel y de cada compra que trae el resultado de la búsqueda
@@ -1006,8 +1068,11 @@ const agregarAlCarrito = (producto, nivel, cantidad = 1, capa = null) => {
     carrito.value.push(item)
   }
 
-  nombreBusq.value = ''
-  resultadosBusqueda.value = []
+  // La búsqueda y su lista se quedan a la vista para seguir agregando los demás productos;
+  // lo que se acaba de agregar vuelve a 1 (así un segundo clic no repite la cantidad anterior).
+  if (nivel.id in cantidadChip.value) cantidadChip.value[nivel.id] = 1
+  if (capa && claveLote(nivel, capa) in cantidadLote.value) cantidadLote.value[claveLote(nivel, capa)] = 1
+  volverAlBuscador()
   return true
 }
 
@@ -1033,7 +1098,7 @@ const cancelarVenta = () => {
     montoRecibido.value = 0
     notasVenta.value = ''
     ventaOk.value = null
-    resultadosBusqueda.value = []
+    reiniciarBusqueda()
     clienteSeleccionado.value = null
     esCredito.value = false
     busquedaCliente.value = ''
@@ -1105,6 +1170,7 @@ const procesarVenta = async () => {
     esCredito.value = false
     busquedaCliente.value = ''
     promosQuitadas.value = []
+    reiniciarBusqueda() // el stock cambió: la lista de la búsqueda ya no es de fiar
     cargarVigentes() // el stock de los productos de las promos cambió
 
   } catch (e) {

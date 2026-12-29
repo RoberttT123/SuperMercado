@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import os
-from app.routers import auth, negocio, inventario, ventas, categoria, reportes, caja, dashboard, proveedores, pedidos, clientes, historial, promociones
+from app.routers import auth, negocio, inventario, ventas, categoria, reportes, caja, dashboard, proveedores, pedidos, pedidos_vendedores, clientes, historial, promociones
 from app.core.auth import modulo, NegocioMiddleware, CABECERA_TOKEN_NUEVO
 from app.negocios import NEGOCIOS, NegocioNoConfigurado, motivo_no_disponible
 app = FastAPI()
@@ -85,6 +85,7 @@ app.include_router(categoria.router, dependencies=acceso("categorias"))
 app.include_router(inventario.router, dependencies=acceso("inventario"))   # escrituras: solo admin/cajero
 app.include_router(clientes.router, dependencies=acceso("clientes"))       # borrar: solo admin/cajero
 app.include_router(pedidos.router, dependencies=acceso("pedidos"))
+app.include_router(pedidos_vendedores.router, dependencies=acceso("pedidos_vendedores"))   # la caja MIRA los pedidos de los vendedores (solo lectura)
 app.include_router(historial.router, dependencies=acceso("historial"))
 # Promociones: cada ruta declara sus propios permisos (el admin las administra; la caja solo las ve y las calcula)
 app.include_router(promociones.router)

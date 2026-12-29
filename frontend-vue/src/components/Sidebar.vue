@@ -194,11 +194,21 @@
             v-for="item in menu"
             :key="item.pantalla"
             :to="item.ruta"
-            class="nav-link"
+            class="nav-link relative"
             active-class="nav-active"
             :title="item.titulo || item.texto"
           >
             {{ item.icono }} <span v-if="!isCollapsed">{{ item.texto }}</span>
+            <!-- Pedidos de los vendedores que esperan entrega -->
+            <span
+              v-if="item.pantalla === 'pedidos_vendedores' && pedidosEsperando > 0"
+              :class="isCollapsed ? 'absolute top-1 right-1 w-2.5 h-2.5' : 'ml-auto min-w-5 h-5 px-1.5 text-[10px]'"
+              class="bg-red-500 text-white font-black rounded-full flex items-center justify-center"
+              :title="pedidosEsperando + (pedidosEsperando === 1 ? ' pedido esperando entrega' : ' pedidos esperando entrega')"
+              data-prueba="insignia-pedidos"
+            >
+              <template v-if="!isCollapsed">{{ pedidosEsperando }}</template>
+            </span>
           </router-link>
         </nav>
       </div>
@@ -232,16 +242,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useCajaStore } from '@/stores/cajaStore'
 import { useNegocioStore } from '@/stores/negocioStore'
+import { usePedidosVendedoresStore } from '@/stores/pedidosVendedoresStore'
+import { vigilarActividad, anotarActividad, hayActividadReciente } from '@/lib/actividad'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const cajaStore = useCajaStore()
 const negocio = useNegocioStore()
+const pedidosStore = usePedidosVendedoresStore()
 
 // Nombre, logo y eslogan del negocio con el que se inició sesión
 const ui = computed(() => negocio.ui)
@@ -264,16 +277,41 @@ const MENU = [
   { pantalla: 'promociones', ruta: '/promociones', icono: '🎁', texto: 'Promociones' },
   { pantalla: 'pos', ruta: '/pos', icono: '🛒', texto: 'Punto de Venta', titulo: 'POS' },
   { pantalla: 'clientes', ruta: '/clientes', icono: '👥', texto: 'Clientes' },
+  { pantalla: 'pedidos_vendedores', ruta: '/pedidos-vendedores', icono: '📋', texto: 'Pedidos', titulo: 'Pedidos de los vendedores' },
   { pantalla: 'reportes', ruta: '/reportes', icono: '📊', texto: 'Reportes' },
   { pantalla: 'proveedores', ruta: '/proveedores', icono: '🏭', texto: 'Proveedores' },
   { pantalla: 'historial', ruta: '/historial', icono: '🕑', texto: 'Historial', titulo: 'Historial de movimientos' },
 ]
 const menu = computed(() => MENU.filter((item) => negocio.puede(item.pantalla)))
 
+// Numerito rojo de «Pedidos»: cuántos pedidos de vendedores esperan entrega.
+// Solo para quien tiene esa pantalla; se actualiza solo cada minuto mientras la pestaña se ve y alguien
+// está usando el sistema (si nadie toca nada por 30 minutos se pausa, para no mantener viva una sesión abandonada).
+const verPedidos = computed(() => !esVendedor.value && negocio.puede('pedidos_vendedores'))
+const pedidosEsperando = computed(() => (verPedidos.value ? pedidosStore.pendientes : 0))
+vigilarActividad()
+const contarPedidos = () => {
+  if (verPedidos.value && !document.hidden && hayActividadReciente()) pedidosStore.actualizarConteo()
+}
+// Al volver a esta pestaña se actualiza al instante (volver ya cuenta como actividad)
+const alVolverALaPestana = () => {
+  if (!document.hidden) anotarActividad()
+  contarPedidos()
+}
+watch(verPedidos, (si) => { if (si) contarPedidos() }, { immediate: true })
+let relojPedidos = null
+
 onMounted(async () => {
+  relojPedidos = setInterval(contarPedidos, 60_000)
+  document.addEventListener('visibilitychange', alVolverALaPestana)
   if (!esVendedor.value) {
     await cajaStore.cargarEstado()
   }
+})
+
+onBeforeUnmount(() => {
+  clearInterval(relojPedidos)
+  document.removeEventListener('visibilitychange', alVolverALaPestana)
 })
 
 const handleLogout = () => {

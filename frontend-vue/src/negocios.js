@@ -80,6 +80,7 @@ export const ORDEN_DE_ENTRADA = [
   'reportes',
   'proveedores',
   'historial',
+  'pedidos_vendedores',
 ]
 
 // Pantalla -> nombre de ruta (coinciden salvo el dashboard, que es la ruta "/")
@@ -93,6 +94,7 @@ export const RUTA_DE_PANTALLA = {
   proveedores: 'proveedores',
   historial: 'historial',
   pedidos: 'pedidos',
+  pedidos_vendedores: 'pedidos_vendedores',
   promociones: 'promociones',
 }
 

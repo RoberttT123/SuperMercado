@@ -38,3 +38,18 @@ def detalles_de_ventas(venta_ids, campos: str) -> list:
         trozo = ids[i:i + TROZO_DE_IDS]
         filas.extend(_paginar(lambda: supabase.table("detalle_ventas").select(campos).in_("venta_id", trozo)))
     return filas
+
+
+def pedidos_pendientes(campos: str) -> list:
+    """Todos los pedidos que los vendedores tomaron y todavía no se entregan ni se cancelaron."""
+    return _paginar(lambda: supabase.table("pedidos").select(campos).eq("estado", "pendiente"))
+
+
+def detalles_de_pedidos(pedido_ids, campos: str) -> list:
+    """Todas las líneas de esos pedidos."""
+    ids = list(pedido_ids)
+    filas = []
+    for i in range(0, len(ids), TROZO_DE_IDS):
+        trozo = ids[i:i + TROZO_DE_IDS]
+        filas.extend(_paginar(lambda: supabase.table("detalle_pedidos").select(campos).in_("pedido_id", trozo)))
+    return filas

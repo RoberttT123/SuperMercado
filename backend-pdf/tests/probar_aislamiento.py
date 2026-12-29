@@ -316,6 +316,7 @@ RUTAS = {
     "reportes": "/reportes/stock-critico", "proveedores": "/proveedores/", "categorias": "/categorias/",
     "inventario": "/inventario/productos", "clientes": "/clientes/", "pedidos": "/pedidos/",
     "historial": "/historial/usuarios",
+    "pedidos_vendedores": "/pedidos-vendedores/conteo",     # NUEVO: la caja mira los pedidos que toman los vendedores
 }
 GESTION = {"admin", "cajero"}
 REGLAS_DE_SIEMPRE = {      # lo que decía main.py ANTES de tener dos negocios
@@ -324,7 +325,8 @@ REGLAS_DE_SIEMPRE = {      # lo que decía main.py ANTES de tener dos negocios
     "pedidos": {"admin", "vendedor"}, "historial": {"admin"},
 }
 ESPERADO = {"cori": {m: set(r) for m, r in REGLAS_DE_SIEMPRE.items()}}
-ESPERADO["bolomarket"] = {**ESPERADO["cori"], "dashboard": {"admin"}, "pedidos": set()}
+ESPERADO["cori"]["pedidos_vendedores"] = GESTION          # nuevo: solo admin y cajero (el vendedor no)
+ESPERADO["bolomarket"] = {**ESPERADO["cori"], "dashboard": {"admin"}, "pedidos": set(), "pedidos_vendedores": set()}
 
 for negocio in ("cori", "bolomarket"):
     mal = []
@@ -339,8 +341,8 @@ for negocio in ("cori", "bolomarket"):
 comprobar("Cori usa exactamente las reglas que tenía antes (dashboard = admin+cajero)", ESPERADO["cori"]["dashboard"] == GESTION)
 
 for negocio, rol, esperadas in (
-    ("cori", "admin", {"dashboard", "caja", "pos", "inventario", "clientes", "reportes", "proveedores", "historial"}),
-    ("cori", "cajero", {"dashboard", "caja", "pos", "inventario", "clientes", "reportes", "proveedores"}),
+    ("cori", "admin", {"dashboard", "caja", "pos", "inventario", "clientes", "reportes", "proveedores", "historial", "pedidos_vendedores"}),
+    ("cori", "cajero", {"dashboard", "caja", "pos", "inventario", "clientes", "reportes", "proveedores", "pedidos_vendedores"}),
     ("cori", "vendedor", {"clientes", "pedidos"}),
     ("bolomarket", "admin", {"dashboard", "caja", "pos", "inventario", "clientes", "reportes", "proveedores", "historial", "promociones"}),
     ("bolomarket", "cajero", {"caja", "pos", "inventario", "clientes", "reportes", "proveedores"}),

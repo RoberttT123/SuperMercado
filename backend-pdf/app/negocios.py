@@ -78,6 +78,7 @@ NEGOCIOS = {
             "inventario": TODOS,        # escrituras: solo admin/cajero (lo exige el propio router)
             "clientes": TODOS,          # borrar: solo admin/cajero (lo exige el propio router)
             "pedidos": (ADMIN, VENDEDOR),
+            "pedidos_vendedores": GESTION,   # solo MIRAR los pedidos que toman los vendedores (la caja no los entrega ni los cambia)
             "historial": SOLO_ADMIN,
             "promociones": NADIE,       # el supermercado no las usa (todavía)
         },
@@ -87,6 +88,7 @@ NEGOCIOS = {
             "pos": GESTION,
             "inventario": GESTION,
             "clientes": TODOS,
+            "pedidos_vendedores": GESTION,   # «Pedidos» en el menú del admin y del cajero, debajo de Clientes
             "reportes": GESTION,
             "proveedores": GESTION,
             "historial": SOLO_ADMIN,
@@ -119,6 +121,7 @@ NEGOCIOS = {
             "inventario": TODOS,
             "clientes": TODOS,
             "pedidos": NADIE,           # la licorería no usa preventa con vendedores
+            "pedidos_vendedores": NADIE,   # (sin vendedores no hay pedidos que mirar)
             "historial": SOLO_ADMIN,
             "promociones": SOLO_ADMIN,  # crear, editar y pausar promociones y combos
         },
@@ -132,6 +135,7 @@ NEGOCIOS = {
             "proveedores": GESTION,
             "historial": SOLO_ADMIN,
             "pedidos": NADIE,
+            "pedidos_vendedores": NADIE,
             "promociones": SOLO_ADMIN,
         },
         "funciones": {"promociones": True, "lotes_compra": False},

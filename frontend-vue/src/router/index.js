@@ -76,6 +76,13 @@ const router = createRouter({
       component: () => import('../views/PedidosView.vue'),
       meta: { requiereAuth: true, pantalla: 'pedidos' }
     },
+    {
+      // «Pedidos» de la caja (admin y cajero): mirar lo que toman los vendedores. Es otra pantalla que la del vendedor.
+      path: '/pedidos-vendedores',
+      name: 'pedidos_vendedores',
+      component: () => import('../views/PedidosVendedoresView.vue'),
+      meta: { requiereAuth: true, pantalla: 'pedidos_vendedores' }
+    },
     // ── Catch-all ────────────────────────────────────
     {
       path: '/:pathMatch(.*)*',
